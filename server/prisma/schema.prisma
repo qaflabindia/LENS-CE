@@ -1,0 +1,3507 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Organization {
+  id                          String                       @id @default(uuid())
+  name                        String
+  domain                      String?                      @unique
+  settings                    Json?
+  fiscalYear                  String                       @default("2026")
+  weekStartDay                Int                          @default(0)
+  isActive                    Boolean                      @default(true)
+  createdAt                   DateTime                     @default(now())
+  updatedAt                   DateTime                     @updatedAt
+  fiscalYearEnd               DateTime                     @default(dbgenerated("'2027-03-31 23:59:59'::timestamp without time zone"))
+  fiscalYearStart             DateTime                     @default(dbgenerated("'2026-04-01 00:00:00'::timestamp without time zone"))
+  notifications               Notification[]
+  projects                    Project[]
+  scheduleRequests            ScheduleRequest[]
+  tasks                       Task[]
+  teams                       Team[]
+  users                       User[]
+  holidaySets                 HolidaySet[]
+  trustedDevices              TrustedDevice[]
+  devicePairingCodes          DevicePairingCode[]
+  executionPolicies           ExecutionPolicyProfile[]
+  vaultSecrets                TenantSecretVaultEntry[]
+  agentProviderConfigs        AgentProviderConfig[]
+  taskSequences               TaskSequence[]
+  taskRuns                    TaskRun[]
+  taskFeedback                TaskFeedback[]
+  onboardingRecords           OnboardingRecord[]
+  gigContracts                GigContract[]
+  auditAnchors                AuditAnchor[]
+  institutionalSettlements    InstitutionalSettlement[]
+  agentPersonas               AgentPersona[]
+  agenticPersonaProfiles      AgenticPersonaProfile[]
+  agenticCapabilityGrants     AgenticCapabilityGrant[]
+  agenticTrustSnapshots       AgenticTrustSnapshot[]
+  agenticPerformanceSnapshots AgenticPerformanceSnapshot[]
+  agenticPersonaIncidents     AgenticPersonaIncident[]
+  agentWakeupRequests         AgentWakeupRequest[]
+  agentHeartbeatRuns          AgentHeartbeatRun[]
+  executionLeases             ExecutionLease[]
+  recoveryBudgets             RecoveryBudget[]
+  organizationMetrics         OrganizationMetrics?
+  supervisionEvents           SupervisionEvent[]
+  agentRunMetrics             AgentRunMetrics[]
+  workflowConversations       WorkflowConversation[]
+  agentCronJobs               AgentCronJob[]
+  agentMemories               AgentMemory[]
+  taskHeartbeatPreferences    TaskHeartbeatPreference[]
+  mcpServerConfigs            McpServerConfig[]
+  promptPrograms              PromptProgram[]
+  skillDefinitions            SkillDefinition[]
+  exchangeProfiles            ExchangeProfile[]
+  exchangeOwnedAssets         ExchangeOwnedAsset[]
+  exchangeConnections         ExchangeConnection[]
+  professionalIdentities      ProfessionalIdentityObject[]
+  corporateProfile            CorporateProfile?
+  internalPosts               InternalPost[]
+  identityVaults              PersonalIdentityVault[]
+  employmentRecords           EmploymentRecord[]
+  verifiedSkillRecords        VerifiedSkillRecord[]
+  alumniMemberships           AlumniMembership[]
+  educationRecords            EducationRecord[]
+  certificationRecords        CertificationRecord[]
+  projectRecords              ProjectRecord[]
+  publicationRecords          PublicationRecord[]
+  languageRecords             LanguageRecord[]
+  volunteerRecords            VolunteerRecord[]
+  honorRecords                HonorRecord[]
+  courseRecords               CourseRecord[]
+  testScoreRecords            TestScoreRecord[]
+  organizationMemberships     OrganizationMembership[]
+  serviceRecords              ServiceRecord[]
+  recommendationRecords       RecommendationRecord[]
+  resumeRecords               ResumeRecord[]
+  itSkillRecords              ITSkillRecord[]
+  onlineProfileRecords        OnlineProfileRecord[]
+  workSampleRecords           WorkSampleRecord[]
+  presentationRecords         PresentationRecord[]
+  patentRecords               PatentRecord[]
+  careerProfileRecords        CareerProfileRecord[]
+  personalDetailRecords       PersonalDetailRecord[]
+  diversityRecords            DiversityRecord[]
+  license                     OrgLicense?
+  subscription                Subscription?
+
+  @@map("organizations")
+}
+
+/// Hub-managed agent runtime policy profiles. The immutable session snapshot is
+/// stored in AgentSession.runtimeConfigSnapshot when a run starts.
+model ExecutionPolicyProfile {
+  id                    String                    @id @default(uuid())
+  orgId                 String
+  name                  String
+  agentRole             AgentRole
+  taskType              TaskType?
+  priority              Priority?
+  profile               String
+  riskLevel             RuntimeRiskLevel
+  humanJudgmentRequired Boolean                   @default(false)
+  humanOverrideAllowed  Boolean                   @default(true)
+  networkAccess         RuntimeNetworkAccess
+  filesystemAccess      RuntimeFilesystemAccess
+  secretPolicy          RuntimeSecretPolicy       @default(STRIP_HOST_SECRETS)
+  credentialHandling    RuntimeCredentialHandling @default(TASK_SCOPED_EPHEMERAL)
+  allowedPolicyPresets  Json?
+  rationale             String?
+  isActive              Boolean                   @default(true)
+  isDefault             Boolean                   @default(false)
+  version               Int                       @default(1)
+  createdById           String?
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  organization          Organization              @relation(fields: [orgId], references: [id])
+
+  @@index([orgId, agentRole, isActive])
+  @@index([orgId, isDefault])
+  @@map("execution_policy_profiles")
+}
+
+model TenantSecretVaultEntry {
+  id           String       @id @default(uuid())
+  orgId        String
+  secretKey    String
+  cipherText   String
+  iv           String
+  authTag      String
+  createdById  String?
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@unique([orgId, secretKey])
+  @@index([orgId])
+  @@map("tenant_secret_vault_entries")
+}
+
+/// Persisted MCP server registrations. Auth headers are stored as vault key
+/// references in vaultedHeaders — never as plaintext. Replaces the legacy
+/// filesystem-based skills/mcp-servers/{orgId}/servers.json.
+model McpServerConfig {
+  id              String       @id @default(uuid())
+  orgId           String
+  name            String
+  transport       String
+  url             String?
+  command         String?
+  args            Json?
+  allowedEnvVars  Json?
+  vaultedHeaders  Json?
+  description     String?
+  tools           Json?
+  serverInfo      Json?
+  lastConnectedAt DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  organization    Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, name])
+  @@index([orgId])
+  @@map("mcp_server_configs")
+}
+
+model PromptProgram {
+  id           String       @id @default(uuid())
+  orgId        String
+  authorDid    String
+  name         String
+  description  String
+  version      String
+  status       PromptStatus @default(DRAFT)
+  template     String       @db.Text
+  variables    Json
+  outputSchema Json
+  outputFormat String       @default("text")
+  testCases    Json
+  evalScore    Float?
+  composedFrom String[]
+  tags         String[]
+  license      String       @default("platform-only")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  organization Organization @relation(fields: [orgId], references: [id])
+  skillSteps   SkillStep[]
+
+  @@unique([orgId, authorDid, name, version])
+  @@index([orgId, status])
+  @@map("prompt_programs")
+}
+
+model SkillDefinition {
+  id                   String       @id @default(uuid())
+  orgId                String
+  authorDid            String
+  name                 String
+  description          String
+  version              String
+  status               SkillStatus  @default(DRAFT)
+  inputSchema          Json
+  outputSchema         Json
+  testSuite            Json
+  evalScore            Float?
+  requiredCapabilities String[]
+  requiredProviders    String[]
+  pricing              Json?
+  metrics              Json?
+  license              String       @default("platform-only")
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+  organization         Organization @relation(fields: [orgId], references: [id])
+  steps                SkillStep[]
+
+  @@unique([orgId, authorDid, name, version])
+  @@index([orgId, status])
+  @@map("skill_definitions")
+}
+
+model SkillStep {
+  id                  String          @id @default(uuid())
+  skillId             String
+  order               Int
+  type                StepType
+  programId           String?
+  capabilityName      String?
+  inputMapping        Json
+  outputMapping       Json
+  condition           String?
+  humanApprovalConfig Json?
+  skill               SkillDefinition @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  program             PromptProgram?  @relation(fields: [programId], references: [id])
+
+  @@unique([skillId, order])
+  @@index([programId])
+  @@map("skill_steps")
+}
+
+model ExchangeProfile {
+  id                   String                     @id @default(uuid())
+  orgId                String
+  subjectType          ExchangeSubjectType
+  subjectUserId        String?
+  subjectPersonaId     String?
+  slug                 String
+  displayName          String
+  headline             String
+  summary              String?                    @db.Text
+  location             String?
+  avatarUrl            String?
+  coverUrl             String?
+  profileLanguage      String                     @default("English")
+  publicUrl            String?
+  pronouns             String?
+  professionalRole     String?
+  agentRole            AgentRole?
+  authorityMode        String?
+  capabilitiesSummary  Json?
+  governanceSummary    Json?
+  trustScore           Float                      @default(0.5)
+  visibility           ExchangeProfileVisibility  @default(HUB)
+  verificationStatus   ExchangeVerificationStatus @default(UNVERIFIED)
+  safeExchangeMode     ExchangeSafeMode           @default(GOVERNED)
+  networkPolicy        Json?
+  createdAt            DateTime                   @default(now())
+  updatedAt            DateTime                   @updatedAt
+  organization         Organization               @relation(fields: [orgId], references: [id])
+  subjectUser          User?                      @relation("UserExchangeProfiles", fields: [subjectUserId], references: [id])
+  subjectPersona       AgentPersona?              @relation("PersonaExchangeProfiles", fields: [subjectPersonaId], references: [id])
+  ownedAssets          ExchangeOwnedAsset[]
+  requestedConnections ExchangeConnection[]       @relation("ExchangeConnectionRequester")
+  receivedConnections  ExchangeConnection[]       @relation("ExchangeConnectionTarget")
+
+  @@unique([orgId, slug])
+  @@unique([orgId, subjectUserId])
+  @@unique([orgId, subjectPersonaId])
+  @@index([orgId, subjectType])
+  @@index([orgId, visibility])
+  @@map("exchange_profiles")
+}
+
+model ExchangeOwnedAsset {
+  id             String                    @id @default(uuid())
+  orgId          String
+  ownerProfileId String
+  assetType      ExchangeOwnedAssetType
+  assetId        String?
+  name           String
+  description    String?
+  visibility     ExchangeProfileVisibility @default(HUB)
+  safetyLabel    String                    @default("governed")
+  metadata       Json?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  organization   Organization              @relation(fields: [orgId], references: [id])
+  ownerProfile   ExchangeProfile           @relation(fields: [ownerProfileId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, assetType])
+  @@index([ownerProfileId])
+  @@map("exchange_owned_assets")
+}
+
+model ExchangeConnection {
+  id                 String                   @id @default(uuid())
+  orgId              String
+  requesterProfileId String
+  targetProfileId    String
+  connectionKind     ExchangeConnectionKind
+  status             ExchangeConnectionStatus @default(PENDING)
+  trustScope         ExchangeTrustScope       @default(PROFILE_ONLY)
+  safetyPolicy       Json?
+  requestedAt        DateTime                 @default(now())
+  respondedAt        DateTime?
+  createdAt          DateTime                 @default(now())
+  updatedAt          DateTime                 @updatedAt
+  organization       Organization             @relation(fields: [orgId], references: [id])
+  requesterProfile   ExchangeProfile          @relation("ExchangeConnectionRequester", fields: [requesterProfileId], references: [id], onDelete: Cascade)
+  targetProfile      ExchangeProfile          @relation("ExchangeConnectionTarget", fields: [targetProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([requesterProfileId, targetProfileId])
+  @@index([orgId, status])
+  @@index([targetProfileId, status])
+  @@map("exchange_connections")
+}
+
+model ProfessionalIdentityObject {
+  id              String  @id @default(cuid())
+  did             String  @unique
+  orgId           String
+  userId          String  @unique
+  displayName     String
+  headline        String
+  resumeHeadline  String? @db.Text
+  pronouns        String?
+  location        String?
+  locationCity    String?
+  locationRegion  String?
+  locationCountry String?
+  about           String? @db.Text
+  websiteUrl      String?
+  openToWork      Boolean @default(false)
+  openToHiring    Boolean @default(false)
+  openToServices  Boolean @default(false)
+  followerCount   Int     @default(0)
+  avatarUpdatedAt DateTime?
+
+  // Career numbers
+  noticePeriod           String? // e.g. "30 days", "Immediate", "60 days"
+  noticePeriodDays       Int? // numeric for filtering
+  totalExperienceYears   Int?
+  totalExperienceMonths  Int?
+  currentSalaryCurrency  String?  @default("INR")
+  currentSalaryAmount    Decimal? @db.Decimal(12, 2)
+  expectedSalaryCurrency String?  @default("INR")
+  expectedSalaryAmount   Decimal? @db.Decimal(12, 2)
+
+  visibilitySettings   Json
+  taskHistory          Json?
+  reputation           Json?
+  authoredAssets       Json?
+  publishedToExchange  Boolean                  @default(false)
+  exchangeHandle       String?                  @unique
+  exchangePublishedAt  DateTime?
+  profileNonce         String                   @unique
+  profileDltHash       String?
+  profileDltAnchorTxId String?
+  lastVerifiedAt       DateTime?
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
+  organization         Organization             @relation(fields: [orgId], references: [id])
+  user                 User                     @relation(fields: [userId], references: [id])
+  employment           EmploymentRecord[]
+  skills               VerifiedSkillRecord[]
+  itSkills             ITSkillRecord[]
+  alumniMemberships    AlumniMembership[]
+  connections          PIOConnection[]
+  education            EducationRecord[]
+  certifications       CertificationRecord[]
+  projects             ProjectRecord[]
+  publications         PublicationRecord[]
+  presentations        PresentationRecord[]
+  patents              PatentRecord[]
+  languages            LanguageRecord[]
+  volunteerExperience  VolunteerRecord[]
+  honorsAndAwards      HonorRecord[]
+  courses              CourseRecord[]
+  testScores           TestScoreRecord[]
+  orgMemberships       OrganizationMembership[]
+  services             ServiceRecord[]
+  recommendations      RecommendationRecord[]
+  onlineProfiles       OnlineProfileRecord[]
+  workSamples          WorkSampleRecord[]
+  resumes              ResumeRecord[]
+  contactInfo          ProfileContactInfo?
+  careerProfile        CareerProfileRecord?
+  personalDetail       PersonalDetailRecord?
+  diversityInfo        DiversityRecord?
+  avatar               ProfileAvatar?
+
+  @@index([orgId])
+  @@index([publishedToExchange])
+  @@index([displayName])
+  @@map("professional_identity_objects")
+}
+
+model ProfileAvatar {
+  id        String                     @id @default(cuid())
+  pioDid    String                     @unique
+  data      Bytes
+  mimeType  String
+  byteSize  Int
+  createdAt DateTime                   @default(now())
+  updatedAt DateTime                   @updatedAt
+  pio       ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+
+  @@map("profile_avatars")
+}
+
+model EmploymentRecord {
+  id                     String                     @id @default(cuid())
+  pioDid                 String
+  orgDid                 String
+  orgId                  String?
+  orgName                String
+  orgLogoUrl             String?
+  roleTitle              String
+  employmentType         EmploymentType             @default(FULL_TIME)
+  department             String
+  seniorityBand          String
+  location               String?
+  locationType           WorkLocationType           @default(ON_SITE)
+  startDate              DateTime
+  endDate                DateTime?
+  status                 EmploymentStatus           @default(CURRENT)
+  description            String?                    @db.Text
+  skillsUsed             String[]
+  mediaUrls              String[]
+  noticePeriod           String?
+  credentialId           String
+  managerDid             String?
+  performanceAttestation String?
+  contributions          String[]
+  displayOrder           Int                        @default(0)
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+  pio                    ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization           Organization?              @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid, status])
+  @@index([orgDid, status])
+  @@index([orgId])
+  @@map("employment_records")
+}
+
+model VerifiedSkillRecord {
+  id                 String                     @id @default(cuid())
+  pioDid             String
+  orgId              String
+  skillName          String
+  category           String
+  verificationSource SkillVerificationSource
+  verifierDid        String?
+  verifiedAt         DateTime?
+  credentialId       String?
+  evidenceCount      Int                        @default(0)
+  proficiencyLevel   String                     @default("demonstrated")
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  pio                ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization       Organization               @relation(fields: [orgId], references: [id])
+
+  @@unique([pioDid, skillName, verificationSource])
+  @@index([orgId, skillName])
+  @@index([pioDid])
+  @@map("verified_skill_records")
+}
+
+model AlumniMembership {
+  id                 String                     @id @default(cuid())
+  pioDid             String
+  orgDid             String
+  orgId              String
+  orgName            String
+  memberDid          String
+  tenureStart        DateTime
+  tenureEnd          DateTime
+  finalRole          String
+  membershipStatus   AlumniStatus               @default(ACTIVE)
+  visibilityToAlumni String                     @default("full")
+  alumniChannelId    String
+  joinedAlumniAt     DateTime                   @default(now())
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  pio                ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization       Organization               @relation(fields: [orgId], references: [id])
+
+  @@unique([pioDid, orgDid])
+  @@index([orgId, membershipStatus])
+  @@index([orgDid, membershipStatus])
+  @@map("alumni_memberships")
+}
+
+model PersonalIdentityVault {
+  id           String                       @id @default(cuid())
+  did          String                       @unique
+  orgId        String
+  userId       String                       @unique
+  createdAt    DateTime                     @default(now())
+  updatedAt    DateTime                     @updatedAt
+  organization Organization                 @relation(fields: [orgId], references: [id])
+  user         User                         @relation(fields: [userId], references: [id])
+  credentials  VerifiableCredentialRecord[]
+
+  @@index([orgId])
+  @@map("personal_identity_vaults")
+}
+
+model VerifiableCredentialRecord {
+  id             String                @id @default(cuid())
+  vaultId        String
+  credentialType VCType
+  issuerDid      String
+  subjectDid     String
+  payload        Json
+  issuedAt       DateTime
+  expiresAt      DateTime?
+  status         VCStatus              @default(ACTIVE)
+  anchorTxId     String?
+  createdAt      DateTime              @default(now())
+  updatedAt      DateTime              @updatedAt
+  vault          PersonalIdentityVault @relation(fields: [vaultId], references: [id], onDelete: Cascade)
+
+  @@index([vaultId, credentialType])
+  @@index([subjectDid, status])
+  @@index([issuerDid])
+  @@map("verifiable_credential_records")
+}
+
+model CorporateProfile {
+  id                 String         @id @default(cuid())
+  orgDid             String         @unique
+  orgId              String         @unique
+  displayName        String
+  description        String?        @db.Text
+  industry           String?
+  size               String?
+  headquarters       String?
+  website            String?
+  logoUrl            String?
+  verificationStatus String         @default("unverified")
+  verifiedAt         DateTime?
+  orgGovernanceDid   String
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
+  organization       Organization   @relation(fields: [orgId], references: [id])
+  openRoles          InternalPost[]
+
+  @@map("corporate_profiles")
+}
+
+model InternalPost {
+  id                 String           @id @default(cuid())
+  orgId              String
+  type               InternalPostType
+  title              String
+  description        String           @db.Text
+  requiredSkills     String[]
+  preferredCertGrade String?
+  duration           String?
+  compensation       String?
+  audienceScope      String           @default("current_employees")
+  status             PostStatus       @default(OPEN)
+  publishedAt        DateTime         @default(now())
+  closesAt           DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  organization       Organization     @relation(fields: [orgId], references: [id])
+  corporateProfile   CorporateProfile @relation(fields: [orgId], references: [orgId], onDelete: Cascade, map: "internal_posts_corporateProfile_fkey")
+
+  @@index([orgId, status])
+  @@index([type, status])
+  @@map("internal_posts")
+}
+
+model PIOConnection {
+  id               String                     @id @default(cuid())
+  pioDid           String
+  connectedDid     String
+  connectionSource ConnectionSource
+  sharedOrgDid     String?
+  connectedAt      DateTime                   @default(now())
+  status           ConnectionStatus           @default(ACTIVE)
+  pio              ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+
+  @@unique([pioDid, connectedDid])
+  @@index([connectedDid])
+  @@index([connectionSource, status])
+  @@map("pio_connections")
+}
+
+// ── Extended profile section models ─────────────────────────────────────────
+
+model ProfileContactInfo {
+  id                     String                     @id @default(cuid())
+  pioDid                 String                     @unique
+  email                  String?
+  emailVerified          Boolean                    @default(false)
+  phone                  String?
+  phoneVerified          Boolean                    @default(false)
+  websiteUrl             String?
+  twitterUrl             String?
+  githubUrl              String?
+  professionalNetworkUrl String?
+  portfolioUrl           String?
+  // Structured address
+  addressLine            String?
+  addressCity            String?
+  addressState           String?
+  addressPostal          String?
+  addressCountry         String?
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+  pio                    ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+
+  @@map("profile_contact_info")
+}
+
+model EducationRecord {
+  id              String                     @id @default(cuid())
+  pioDid          String
+  orgId           String
+  schoolName      String
+  schoolLogoUrl   String?
+  degree          String?
+  fieldOfStudy    String?
+  educationLevel  EducationLevel?
+  courseType      EducationCourseType?
+  isPrimaryMaster Boolean                    @default(false)
+  startYear       Int?
+  endYear         Int?
+  activities      String?
+  description     String?                    @db.Text
+  grade           String?
+  skills          String[]
+  displayOrder    Int                        @default(0)
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  pio             ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization    Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("education_records")
+}
+
+model CertificationRecord {
+  id                  String                     @id @default(cuid())
+  pioDid              String
+  orgId               String
+  name                String
+  issuingOrganisation String
+  issueDate           DateTime?
+  expiryDate          DateTime?
+  doesNotExpire       Boolean                    @default(false)
+  credentialId        String?
+  credentialUrl       String?
+  credentialVcId      String?
+  displayOrder        Int                        @default(0)
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  pio                 ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization        Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("certification_records")
+}
+
+model ProjectRecord {
+  id                  String                     @id @default(cuid())
+  pioDid              String
+  orgId               String
+  title               String
+  clientName          String?
+  startDate           DateTime?
+  endDate             DateTime?
+  isCurrent           Boolean                    @default(false)
+  associatedOrgName   String?
+  associatedOrgId     String?
+  projectLocationType ProjectLocationType?
+  engagementType      ProjectEngagementType?
+  description         String?                    @db.Text
+  projectUrl          String?
+  skills              String[]
+  mediaUrls           String[]
+  contributors        String[]
+  gastiTaskIds        String[]
+  displayOrder        Int                        @default(0)
+  createdAt           DateTime                   @default(now())
+  updatedAt           DateTime                   @updatedAt
+  pio                 ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization        Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("project_records")
+}
+
+model PublicationRecord {
+  id              String                     @id @default(cuid())
+  pioDid          String
+  orgId           String
+  title           String
+  publisher       String
+  publicationDate DateTime?
+  publicationUrl  String?
+  description     String?                    @db.Text
+  coAuthors       String[]
+  gastiAnchorTxId String?
+  displayOrder    Int                        @default(0)
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  pio             ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization    Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("publication_records")
+}
+
+model LanguageRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  language     String
+  proficiency  LanguageProficiency        @default(PROFESSIONAL_WORKING)
+  canRead      Boolean                    @default(true)
+  canWrite     Boolean                    @default(true)
+  canSpeak     Boolean                    @default(true)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@unique([pioDid, language])
+  @@index([pioDid])
+  @@map("language_records")
+}
+
+model VolunteerRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  organisation String
+  role         String
+  cause        String?
+  startDate    DateTime?
+  endDate      DateTime?
+  isCurrent    Boolean                    @default(false)
+  description  String?                    @db.Text
+  displayOrder Int                        @default(0)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@map("volunteer_records")
+}
+
+model HonorRecord {
+  id             String                     @id @default(cuid())
+  pioDid         String
+  orgId          String
+  title          String
+  issuedBy       String?
+  associatedWith String?
+  issueDate      DateTime?
+  description    String?                    @db.Text
+  displayOrder   Int                        @default(0)
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+  pio            ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization   Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@map("honor_records")
+}
+
+model CourseRecord {
+  id             String                     @id @default(cuid())
+  pioDid         String
+  orgId          String
+  name           String
+  number         String?
+  associatedWith String?
+  displayOrder   Int                        @default(0)
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+  pio            ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization   Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@map("course_records")
+}
+
+model TestScoreRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  testName     String
+  score        String
+  testDate     DateTime?
+  description  String?
+  displayOrder Int                        @default(0)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@map("test_score_records")
+}
+
+model OrganizationMembership {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  name         String
+  position     String?
+  startDate    DateTime?
+  endDate      DateTime?
+  isCurrent    Boolean                    @default(false)
+  description  String?                    @db.Text
+  displayOrder Int                        @default(0)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@map("organization_memberships")
+}
+
+model ServiceRecord {
+  id              String                     @id @default(cuid())
+  pioDid          String
+  orgId           String
+  name            String
+  category        String?
+  description     String?
+  linkedPersonaId String?
+  displayOrder    Int                        @default(0)
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  pio             ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization    Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@map("service_records")
+}
+
+model RecommendationRecord {
+  id                      String                     @id @default(cuid())
+  pioDid                  String
+  orgId                   String
+  recommenderName         String
+  recommenderTitle        String
+  recommenderProfileUrl   String?
+  recommenderDid          String?
+  recommenderPhotoUrl     String?
+  relationshipDescription String?
+  recommendationDate      DateTime?
+  recommendationText      String                     @db.Text
+  vcId                    String?
+  isVisible               Boolean                    @default(true)
+  displayOrder            Int                        @default(0)
+  createdAt               DateTime                   @default(now())
+  updatedAt               DateTime                   @updatedAt
+  pio                     ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization            Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid, isVisible])
+  @@index([orgId])
+  @@map("recommendation_records")
+}
+
+// ── Career and personal profile section models ───────────────────────────────
+
+model ResumeRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  fileName     String
+  fileUrl      String
+  fileSizeKb   Int?
+  mimeType     String?
+  isActive     Boolean                    @default(true)
+  uploadedAt   DateTime                   @default(now())
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid, isActive])
+  @@index([orgId])
+  @@map("resume_records")
+}
+
+model ITSkillRecord {
+  id               String                     @id @default(cuid())
+  pioDid           String
+  orgId            String
+  skillName        String
+  version          String?
+  lastUsedYear     Int?
+  experienceYears  Int?                       @default(0)
+  experienceMonths Int?                       @default(0)
+  proficiency      ITSkillProficiency         @default(INTERMEDIATE)
+  displayOrder     Int                        @default(0)
+  createdAt        DateTime                   @default(now())
+  updatedAt        DateTime                   @updatedAt
+  pio              ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization     Organization               @relation(fields: [orgId], references: [id])
+
+  @@unique([pioDid, skillName])
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("it_skill_records")
+}
+
+model OnlineProfileRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  platform     String // canonical platform name from SOCIAL_PLATFORMS constant
+  profileName  String // custom display label (defaults to platform name)
+  url          String
+  displayOrder Int                        @default(0)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@unique([pioDid, platform])
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("online_profile_records")
+}
+
+model WorkSampleRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  title        String
+  url          String
+  description  String?                    @db.Text
+  displayOrder Int                        @default(0)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("work_sample_records")
+}
+
+model PresentationRecord {
+  id              String                     @id @default(cuid())
+  pioDid          String
+  orgId           String
+  title           String
+  presentedAt     String?
+  presentationUrl String?
+  description     String?                    @db.Text
+  displayOrder    Int                        @default(0)
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+  pio             ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization    Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("presentation_records")
+}
+
+model PatentRecord {
+  id           String                     @id @default(cuid())
+  pioDid       String
+  orgId        String
+  title        String
+  patentNumber String?
+  status       PatentStatus               @default(FILED)
+  filedDate    DateTime?
+  grantedDate  DateTime?
+  description  String?                    @db.Text
+  inventors    String[]
+  displayOrder Int                        @default(0)
+  createdAt    DateTime                   @default(now())
+  updatedAt    DateTime                   @updatedAt
+  pio          ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([pioDid])
+  @@index([orgId])
+  @@map("patent_records")
+}
+
+model CareerProfileRecord {
+  id                       String                     @id @default(cuid())
+  pioDid                   String                     @unique
+  orgId                    String
+  currentIndustry          String?
+  department               String?
+  roleCategory             String?
+  jobRole                  String?
+  desiredJobType           DesiredJobType?
+  desiredEmploymentType    EmploymentType?
+  preferredShift           PreferredShift?
+  preferredWorkLocations   String[]
+  expectedSalaryCurrency   String?                    @default("INR")
+  expectedSalaryAmount     Decimal?                   @db.Decimal(12, 2)
+  expectedSalaryNegotiable Boolean                    @default(true)
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime                   @updatedAt
+  pio                      ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization             Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("career_profile_records")
+}
+
+model PersonalDetailRecord {
+  id            String                     @id @default(cuid())
+  pioDid        String                     @unique
+  orgId         String
+  gender        GenderType?
+  maritalStatus MaritalStatus?
+  dateOfBirth   DateTime?
+  category      String?
+  nationality   String?
+  homeCity      String?
+  homeState     String?
+  homeCountry   String?
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+  pio           ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization  Organization               @relation(fields: [orgId], references: [id])
+  workPermits   WorkPermitRecord[]
+
+  @@index([orgId])
+  @@map("personal_detail_records")
+}
+
+model WorkPermitRecord {
+  id               String               @id @default(cuid())
+  personalDetailId String
+  country          String
+  permitStatus     String
+  validFrom        DateTime?
+  validUntil       DateTime?
+  createdAt        DateTime             @default(now())
+  updatedAt        DateTime             @updatedAt
+  personalDetail   PersonalDetailRecord @relation(fields: [personalDetailId], references: [id], onDelete: Cascade)
+
+  @@index([personalDetailId])
+  @@map("work_permit_records")
+}
+
+model DiversityRecord {
+  id                 String                     @id @default(cuid())
+  pioDid             String                     @unique
+  orgId              String
+  disabilityStatus   String?
+  militaryExperience String?
+  careerBreak        String?
+  veteranStatus      String?
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+  pio                ProfessionalIdentityObject @relation(fields: [pioDid], references: [did], onDelete: Cascade)
+  organization       Organization               @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@map("diversity_records")
+}
+
+model AgentProviderConfig {
+  id              String       @id @default(uuid())
+  orgId           String
+  providerKey     String
+  model           String
+  enabled         Boolean      @default(true)
+  settings        Json?
+  secretReference String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+  organization    Organization @relation(fields: [orgId], references: [id])
+
+  @@unique([orgId, providerKey])
+  @@index([orgId, providerKey, enabled])
+  @@map("agent_provider_configs")
+}
+
+model AgentCronJob {
+  id          String    @id @default(uuid())
+  orgId       String
+  projectId   String
+  agentUserId String
+  name        String
+  description String?
+  cronExpr    String
+  timezone    String?
+  enabled     Boolean   @default(true)
+  agentRole   AgentRole @default(DOER)
+  prompt      String
+  providerKey String?
+  model       String?
+  lastRunAt   DateTime?
+  nextRunAt   DateTime?
+  lastStatus  String?
+  lastError   String?
+  runCount    Int       @default(0)
+  createdById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id])
+  project      Project      @relation(fields: [projectId], references: [id])
+  agentUser    User         @relation("CronJobAgent", fields: [agentUserId], references: [id])
+  createdBy    User?        @relation("CronJobCreator", fields: [createdById], references: [id])
+
+  @@index([orgId])
+  @@index([orgId, enabled])
+  @@index([enabled, nextRunAt])
+  @@index([lastStatus, updatedAt])
+  @@map("agent_cron_jobs")
+}
+
+model User {
+  id                               String                      @id @default(uuid())
+  orgId                            String
+  email                            String                      @unique
+  passwordHash                     String
+  firstName                        String?
+  lastName                         String?
+  role                             UserRole
+  phone                            String?
+  emailVerified                    Boolean                     @default(false)
+  emailVerifyToken                 String?                     @unique
+  emailVerifyExpiry                DateTime?
+  emailOtp                         String?
+  emailOtpExpiry                   DateTime?
+  phoneVerified                    Boolean                     @default(false)
+  phoneOtp                         String?
+  phoneOtpExpiry                   DateTime?
+  passwordResetToken               String?                     @unique
+  passwordResetExpiry              DateTime?
+  verificationRequired             Boolean                     @default(true)
+  isActive                         Boolean                     @default(true)
+  createdAt                        DateTime                    @default(now())
+  updatedAt                        DateTime                    @updatedAt
+  auditLogs                        AuditLog[]
+  notifications                    Notification[]
+  deviceTokens                     DeviceToken[]
+  trustedDevices                   TrustedDevice[]             @relation("TrustedDeviceUser")
+  devicePairingCodes               DevicePairingCode[]          @relation("DevicePairingCodeUser")
+  createdRequests                  ScheduleRequest[]           @relation("CreatedRequests")
+  assignedTasks                    Task[]                      @relation("AssignedTasks")
+  pickedUpTasks                    Task[]                      @relation("PickedUpTasks")
+  createdTasks                     Task[]                      @relation("CreatedTasks")
+  reviewingTasks                   Task[]                      @relation("ReviewingTasks")
+  taskFeedback                     TaskFeedback[]
+  teamMemberships                  TeamMember[]
+  projects                         Project[]                   @relation("ProjectMembers")
+  timeLogs                         TimeLog[]
+  did                              String?                     @unique
+  veramoMetadata                   Json?
+  worksiteType                     WorksiteType                @default(ONSITE)
+  lastSeenAt                       DateTime?
+  holidaySetId                     String?
+  holidaySet                       HolidaySet?                 @relation(fields: [holidaySetId], references: [id])
+  organization                     Organization                @relation(fields: [orgId], references: [id])
+  workflowConversations            WorkflowConversation[]
+  agentCronJobsAsAgent             AgentCronJob[]              @relation("CronJobAgent")
+  agentCronJobsCreated             AgentCronJob[]              @relation("CronJobCreator")
+  agentSessionsRun                 AgentSession[]              @relation("AgentSessionUser")
+  agentWakeupRuns                  AgentWakeupRequest[]        @relation("AgentWakeupUser")
+  requestedAgentWakeups            AgentWakeupRequest[]        @relation("AgentWakeupRequester")
+  agentHeartbeatRuns               AgentHeartbeatRun[]         @relation("AgentHeartbeatRunUser")
+  taskHeartbeatPreferences         TaskHeartbeatPreference[]
+  exchangeProfiles                 ExchangeProfile[]           @relation("UserExchangeProfiles")
+  professionalIdentity             ProfessionalIdentityObject?
+  personalIdentityVault            PersonalIdentityVault?
+  ownedAgenticPersonaProfiles      AgenticPersonaProfile[]     @relation("AgenticPersonaOwner")
+  supervisedAgenticPersonaProfiles AgenticPersonaProfile[]     @relation("AgenticPersonaSupervisor")
+
+  @@index([orgId])
+  @@index([email])
+  @@map("users")
+}
+
+// Holds a self-service new-Hub signup until the admin's email OTP is verified.
+// No organization or user row exists until verifySignup() succeeds — this is what
+// prevents orphaned Hubs created with a wrong/abandoned email.
+model PendingSignup {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  phone        String?
+  hubName      String
+  hubDomain    String?
+  termsVersion String
+  otp          String
+  otpExpiry    DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("pending_signups")
+}
+
+model Project {
+  id               String            @id @default(uuid())
+  orgId            String
+  name             String
+  description      String?
+  isActive         Boolean           @default(true)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  organization     Organization      @relation(fields: [orgId], references: [id])
+  users            User[]            @relation("ProjectMembers")
+  scheduleRequests ScheduleRequest[]
+  tasks            Task[]
+  teams            Team[]
+  agentCronJobs    AgentCronJob[]
+
+  @@index([orgId])
+  @@map("projects")
+}
+
+model Team {
+  id             String                 @id @default(uuid())
+  orgId          String
+  projectId      String?
+  name           String
+  description    String?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  tasks          Task[]
+  members        TeamMember[]
+  personaMembers ClusterPersonaMember[]
+  project        Project?               @relation(fields: [projectId], references: [id])
+  organization   Organization           @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@index([projectId])
+  @@map("teams")
+}
+
+model TeamMember {
+  id            String    @id @default(uuid())
+  teamId        String
+  userId        String
+  allocationPct Int       @default(100)
+  isReviewer    Boolean   @default(false)
+  joinedAt      DateTime  @default(now())
+  leftAt        DateTime?
+  isActive      Boolean   @default(true)
+  team          Team      @relation(fields: [teamId], references: [id])
+  user          User      @relation(fields: [userId], references: [id])
+
+  // Transactional tenure: members are soft-ended (leftAt set), never deleted, so a
+  // member's history stays with the team. One ACTIVE tenure per (teamId, userId) is
+  // enforced by a partial unique index (WHERE leftAt IS NULL) created in the
+  // migration — Prisma can't express partial-unique in the schema.
+  @@index([teamId])
+  @@index([userId])
+  @@index([teamId, userId])
+  @@map("team_members")
+}
+
+model ClusterPersonaMember {
+  id            String       @id @default(uuid())
+  teamId        String
+  personaId     String
+  allocationPct Int          @default(100)
+  isReviewer    Boolean      @default(false)
+  joinedAt      DateTime     @default(now())
+  team          Team         @relation(fields: [teamId], references: [id])
+  persona       AgentPersona @relation(fields: [personaId], references: [id])
+
+  @@unique([teamId, personaId])
+  @@index([teamId])
+  @@index([personaId])
+  @@map("cluster_persona_members")
+}
+
+model Task {
+  id                          String                    @id @default(uuid())
+  orgId                       String
+  projectId                   String
+  teamId                      String?
+  assignedTo                  String?
+  reviewerId                  String?
+  scheduleId                  String?
+  originTaskId                String?
+  sequenceId                  String?
+  title                       String
+  description                 String?
+  narration                   String?
+  type                        TaskType
+  status                      TaskStatus
+  queueState                  TaskQueueState            @default(ASSIGNEE_QUEUE)
+  priority                    Priority                  @default(MEDIUM)
+  standardQty                 Int                       @default(1)
+  standardTime                Int                       @default(60)
+  scheduledDate               DateTime?
+  dueDate                     DateTime?
+  completedAt                 DateTime?
+  holdReason                  String?
+  estimatedHours              Float?
+  actualHours                 Float?
+  createdAt                   DateTime                  @default(now())
+  updatedAt                   DateTime                  @updatedAt
+  pickedUpAt                  DateTime?
+  pickedUpById                String?
+  actualQty                   Int?
+  errorQty                    Int?
+  errorType                   ErrorType?
+  clientRating                Int?
+  clientRatingFeedback        String?
+  clientRatedAt               DateTime?
+  staleAt                     DateTime?
+  staleById                   String?
+  staleReason                 String?
+  createdById                 String?
+  checkoutSessionId           String?
+  executionLockedAt           DateTime?
+  agentAuthorityMode          String                    @default("DEFAULT") // SUPERVISED | DEFAULT | AUTONOMOUS - set by Doer
+  autonomousWindowOffsetHours Int? // Hours before task.dueDate to open the run window (null = no window gate)
+  autonomousIntervalHours     Int? // Hours between autonomous retry attempts (null = system default 1)
+  autonomousMaxRetries        Int? // Max watchdog dispatch attempts within the window (null = no cap)
+  heartbeatIntervalHours      Int? // Reminder interleave from windowStartAt (null = default 3)
+  // Ideal start: when the task's input dependencies are ready and it could begin
+  // (the no-interleave window start). Set for all modes — autonomous derives it
+  // from dueDate − autonomousWindowOffsetHours; manual/supervised capture it
+  // explicitly. Queue aging is measured from here, not createdAt.
+  windowStartAt               DateTime?
+  notifications               Notification[]
+  assignee                    User?                     @relation("AssignedTasks", fields: [assignedTo], references: [id])
+  pickedUpBy                  User?                     @relation("PickedUpTasks", fields: [pickedUpById], references: [id])
+  creator                     User?                     @relation("CreatedTasks", fields: [createdById], references: [id])
+  organization                Organization              @relation(fields: [orgId], references: [id])
+  project                     Project                   @relation(fields: [projectId], references: [id])
+  reviewer                    User?                     @relation("ReviewingTasks", fields: [reviewerId], references: [id])
+  scheduleRequest             ScheduleRequest?          @relation(fields: [scheduleId], references: [id])
+  originTask                  Task?                     @relation("TaskOriginLink", fields: [originTaskId], references: [id], onDelete: SetNull)
+  propagatedTasks             Task[]                    @relation("TaskOriginLink")
+  team                        Team?                     @relation(fields: [teamId], references: [id])
+  sequence                    TaskSequence?             @relation("TaskAssignedSequence", fields: [sequenceId], references: [id])
+  ownedSequence               TaskSequence?             @relation("TaskOwnedSequence")
+  timeLogs                    TimeLog[]
+  agentSessions               AgentSession[]
+  executionDelegations        TaskExecutionDelegation[]
+  runs                        TaskRun[]
+  feedbackEntries             TaskFeedback[]
+  gigContract                 GigContract?
+  institutionalSettlement     InstitutionalSettlement?
+  workflowConversations       WorkflowConversation[]
+  wakeupRequests              AgentWakeupRequest[]
+  heartbeatRuns               AgentHeartbeatRun[]
+  executionLeases             ExecutionLease[]
+  recoveryBudget              RecoveryBudget?
+  heartbeatPreferences        TaskHeartbeatPreference[]
+
+  @@index([orgId])
+  @@index([scheduleId])
+  @@index([originTaskId])
+  @@index([sequenceId])
+  @@index([status])
+  @@index([queueState])
+  @@index([staleAt])
+  @@index([scheduledDate])
+  @@index([windowStartAt])
+  @@index([status, staleAt, orgId])
+  @@index([status, staleAt, updatedAt, orgId])
+  @@index([pickedUpById])
+  @@index([checkoutSessionId])
+  @@index([executionLockedAt])
+  @@map("tasks")
+}
+
+model TaskHeartbeatPreference {
+  taskId         String
+  userId         String
+  orgId          String
+  stoppedAt      DateTime?
+  snoozedUntil   DateTime?
+  updatedAt      DateTime     @updatedAt
+  task           Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization   Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@id([taskId, userId])
+  @@index([userId])
+  @@index([orgId])
+  @@map("task_heartbeat_preferences")
+}
+
+model TaskFeedback {
+  id           String       @id @default(uuid())
+  taskId       String
+  orgId        String
+  authorId     String
+  message      String
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  task         Task         @relation(fields: [taskId], references: [id])
+  organization Organization @relation(fields: [orgId], references: [id])
+  author       User         @relation(fields: [authorId], references: [id])
+
+  @@index([taskId, createdAt])
+  @@index([orgId, createdAt])
+  @@index([authorId])
+  @@map("task_feedback")
+}
+
+model TaskSequence {
+  id              String             @id @default(uuid())
+  orgId           String
+  taskId          String?            @unique
+  scheduleId      String?
+  title           String
+  description     String?
+  status          TaskSequenceStatus @default(DRAFT)
+  origin          TaskSequenceOrigin @default(TASK)
+  metadata        Json?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  organization    Organization       @relation(fields: [orgId], references: [id])
+  task            Task?              @relation("TaskOwnedSequence", fields: [taskId], references: [id])
+  scheduleRequest ScheduleRequest?   @relation(fields: [scheduleId], references: [id])
+  steps           TaskSequenceStep[]
+  tasks           Task[]             @relation("TaskAssignedSequence")
+  runs            TaskRun[]
+
+  @@index([orgId])
+  @@index([scheduleId])
+  @@index([status])
+  @@map("task_sequences")
+}
+
+model TaskSequenceStep {
+  id              String                  @id @default(uuid())
+  sequenceId      String
+  orderIndex      Int
+  title           String
+  description     String?
+  actorType       TaskStepActorType
+  actorRole       AgentRole?
+  candidateKind   ExecutionCandidateKind?
+  stepMode        TaskSequenceStepMode    @default(EXECUTE)
+  status          TaskSequenceStepStatus  @default(PENDING)
+  dependsOnStepId String?
+  metadata        Json?
+  /// Design-time SIPOC captured by the workflow assistant at step authoring.
+  /// Shape: { supplier: {type, label, stepRef?}, inputs: string[], outputs: string[], customer: {type, label, stepRef?} }
+  sipoc           Json?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  sequence        TaskSequence            @relation(fields: [sequenceId], references: [id])
+  runExecutions   TaskRunStepExecution[]
+
+  @@index([sequenceId, orderIndex])
+  @@index([dependsOnStepId])
+  @@map("task_sequence_steps")
+}
+
+model TaskRun {
+  id             String                    @id @default(uuid())
+  orgId          String
+  taskId         String
+  sequenceId     String
+  runKey         String                    @unique
+  status         TaskRunStatus             @default(PENDING)
+  scheduledAt    DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  triggeredBy    TaskRunTrigger            @default(SCHEDULED)
+  metadata       Json?
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+  organization   Organization              @relation(fields: [orgId], references: [id])
+  task           Task                      @relation(fields: [taskId], references: [id])
+  sequence       TaskSequence              @relation(fields: [sequenceId], references: [id])
+  stepExecutions TaskRunStepExecution[]
+  delegations    TaskExecutionDelegation[]
+  agentSessions  AgentSession[]
+
+  @@index([orgId])
+  @@index([taskId])
+  @@index([sequenceId])
+  @@index([status])
+  @@index([status, orgId])
+  @@map("task_runs")
+}
+
+model TaskRunStepExecution {
+  id                    String                     @id @default(uuid())
+  runId                 String
+  sequenceStepId        String
+  status                TaskRunStepExecutionStatus @default(PENDING)
+  selectedMode          TaskRunExecutionMode?
+  selectedUserId        String?
+  selectedCandidateKind ExecutionCandidateKind?
+  externalRunRef        String?
+  startedAt             DateTime?
+  completedAt           DateTime?
+  outputSummary         String?
+  evidence              Json?
+  metadata              Json?
+  /// Execution-time SIPOC — what actually happened when this step ran.
+  /// Mirrors the design-time sipoc on TaskSequenceStep, populated at step completion.
+  /// dltTxId is the Fabric transaction ID from the STEP_SIPOC_LOGGED anchor.
+  sipoc                 Json?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  run                   TaskRun                    @relation(fields: [runId], references: [id])
+  sequenceStep          TaskSequenceStep           @relation(fields: [sequenceStepId], references: [id])
+  delegations           TaskExecutionDelegation[]
+  agentSessions         AgentSession[]
+
+  @@index([runId])
+  @@index([sequenceStepId])
+  @@index([status])
+  @@index([status, runId])
+  @@map("task_run_step_executions")
+}
+
+model AgentSession {
+  id                     String                @id @default(uuid())
+  taskId                 String
+  taskRunId              String?
+  stepExecutionId        String?
+  personaId              String?
+  sessionKey             String                @unique
+  agentRole              AgentRole
+  status                 AgentSessionStatus    @default(QUEUED)
+  modelId                String?
+  sandboxed              Boolean               @default(false)
+  inputTokens            Int                   @default(0)
+  outputTokens           Int                   @default(0)
+  startedAt              DateTime              @default(now())
+  endedAt                DateTime?
+  lastHeartbeatAt        DateTime?
+  errorMessage           String?
+  summary                Json?
+  blockedCategory        AgentBlockedCategory?
+  blockedReason          String?
+  /// Set when the session is cancelled. Allows cross-pod detection via DB poll
+  /// at the start of each tool-call loop turn.
+  cancelledAt            DateTime?
+  checkoutSessionId      String?
+  executionLockedAt      DateTime?
+  runtimeConfigSnapshot  Json?
+  providerConfigSnapshot Json?
+  heartbeatRunId         String?
+
+  /// SHA-256 of (systemPrompt + capabilityList + policyVersion + riskLevel) computed
+  /// at session start. Used as the real policyHash in Fabric state transitions —
+  /// any mid-session prompt mutation becomes detectable via hash mismatch.
+  promptContextHash String?
+
+  /// User ID of the agent that executed this session — persisted at dispatch time
+  /// so getSessionTrust can resolve the exact DID rather than inferring from role.
+  agentUserId String?
+
+  /// Memory IDs injected into this session's system prompt at dispatch. Retained
+  /// so onSessionEnd can attribute utilisation back to the specific memories the
+  /// agent was given, rather than inferring it from injection timestamps.
+  injectedMemoryIds String[]
+
+  /// Workspace scope for file I/O capabilities.
+  /// "workspace" = tenant default, "personal" = agent user's personal workspace,
+  /// "cluster-{teamId}" = cluster workspace. Resolved by resolveWorkspaceRoot().
+  workspaceRootId String @default("workspace")
+
+  /// Session that spawned this one — null for root (human-delegated) sessions
+  parentSessionId String?
+  /// DID of the agent whose session spawned this one — copied at spawn time for
+  /// ledger anchoring without requiring a join back to the parent session
+  parentAgentDid  String?
+  /// 0 = root session delegated by a human; increments by 1 at each spawn level
+  spawnDepth      Int     @default(0)
+
+  task           Task                  @relation(fields: [taskId], references: [id])
+  taskRun        TaskRun?              @relation(fields: [taskRunId], references: [id])
+  stepExecution  TaskRunStepExecution? @relation(fields: [stepExecutionId], references: [id])
+  persona        AgentPersona?         @relation(fields: [personaId], references: [id])
+  agentUser      User?                 @relation("AgentSessionUser", fields: [agentUserId], references: [id])
+  parentSession  AgentSession?         @relation("SpawnTree", fields: [parentSessionId], references: [id])
+  childSessions  AgentSession[]        @relation("SpawnTree")
+  heartbeatRun   AgentHeartbeatRun?    @relation("AgentSessionHeartbeatPointer", fields: [heartbeatRunId], references: [id])
+  heartbeatRuns  AgentHeartbeatRun[]   @relation("AgentHeartbeatRunSession")
+  executionLease ExecutionLease?
+  wakeupRequests AgentWakeupRequest[]
+  events         AgentEvent[]
+  turns          AgentTurn[]
+  actions        AgentAction[]
+
+  @@index([taskId])
+  @@index([taskRunId])
+  @@index([stepExecutionId])
+  @@index([personaId])
+  @@index([status])
+  @@index([parentSessionId])
+  @@index([agentUserId])
+  @@index([checkoutSessionId])
+  @@index([executionLockedAt])
+  @@index([heartbeatRunId])
+  @@index([status, endedAt])
+  @@map("agent_sessions")
+}
+
+model ExecutionLease {
+  id          String               @id @default(uuid()) @map("lease_id")
+  orgId       String               @map("org_id")
+  workflowId  String               @map("workflow_id")
+  taskId      String               @map("task_id")
+  sessionId   String               @unique @map("session_id")
+  ownerWorker String?              @map("owner_worker")
+  status      ExecutionLeaseStatus @default(CREATED)
+  leaseUntil  DateTime?            @map("lease_until")
+  heartbeatAt DateTime?            @map("heartbeat_at")
+  createdAt   DateTime             @default(now()) @map("created_at")
+  updatedAt   DateTime             @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  task         Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  session      AgentSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([status, leaseUntil])
+  @@index([orgId, status])
+  @@index([taskId])
+  @@map("execution_leases")
+}
+
+model RecoveryBudget {
+  taskId          String    @id @map("task_id")
+  orgId           String    @map("org_id")
+  retryCount      Int       @default(0) @map("retry_count")
+  maxRetries      Int       @default(5) @map("max_retries")
+  cooldownMinutes Int       @default(30) @map("cooldown_minutes")
+  lastRecovery    DateTime? @map("last_recovery")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  task         Task         @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@index([lastRecovery])
+  @@map("recovery_budget")
+}
+
+model OrganizationMetrics {
+  orgId            String   @id @map("org_id")
+  runningSessions  Int      @default(0) @map("running_sessions")
+  failedSessions   Int      @default(0) @map("failed_sessions")
+  stalledWorkflows Int      @default(0) @map("stalled_workflows")
+  queueDepth       Int      @default(0) @map("queue_depth")
+  activeAgents     Int      @default(0) @map("active_agents")
+  snapshot         Json?
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("organization_metrics")
+}
+
+model SupervisionEvent {
+  id         String               @id @default(uuid())
+  orgId      String               @map("org_id")
+  eventType  SupervisionEventType @map("event_type")
+  workflowId String?              @map("workflow_id")
+  taskId     String?              @map("task_id")
+  sessionId  String?              @map("session_id")
+  leaseId    String?              @map("lease_id")
+  traceId    String               @map("trace_id")
+  payload    Json?
+  createdAt  DateTime             @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, createdAt])
+  @@index([eventType, createdAt])
+  @@index([traceId])
+  @@map("supervision_events")
+}
+
+model TaskExecutionDelegation {
+  id                    String                        @id @default(uuid())
+  taskId                String
+  taskRunId             String?
+  stepExecutionId       String?
+  orgId                 String
+  delegatedById         String
+  targetAgentRole       AgentRole
+  candidateKind         ExecutionCandidateKind
+  personaId             String?
+  agentProviderConfigId String?                       @map("runtimeRegistryId")
+  candidateLabel        String?
+  status                TaskExecutionDelegationStatus @default(PENDING)
+  taskSecurityContext   Json?
+  policySnapshot        Json?
+  runtimeSecurity       Json?
+  metadata              Json?
+  createdAt             DateTime                      @default(now())
+  updatedAt             DateTime                      @updatedAt
+  activatedAt           DateTime?
+  revokedAt             DateTime?
+  task                  Task                          @relation(fields: [taskId], references: [id])
+  taskRun               TaskRun?                      @relation(fields: [taskRunId], references: [id])
+  stepExecution         TaskRunStepExecution?         @relation(fields: [stepExecutionId], references: [id])
+  persona               AgentPersona?                 @relation(fields: [personaId], references: [id])
+  wakeupRequests        AgentWakeupRequest[]
+  heartbeatRuns         AgentHeartbeatRun[]
+
+  @@index([taskId])
+  @@index([taskRunId])
+  @@index([stepExecutionId])
+  @@index([orgId])
+  @@index([personaId])
+  @@index([targetAgentRole, status])
+  @@index([agentProviderConfigId])
+  @@map("task_execution_delegations")
+}
+
+model AgentPersona {
+  id                 String                    @id @default(uuid())
+  orgId              String
+  name               String
+  role               AgentRole
+  title              String?
+  status             AgentPersonaStatus        @default(ACTIVE)
+  reportsToPersonaId String?
+  capabilities       Json?
+  providerConfig     Json?
+  runtimeConfig      Json?
+  heartbeatPolicy    Json?
+  budgetLimit        Float?
+  spendToDate        Float                     @default(0)
+  pauseReason        String?
+  pausedAt           DateTime?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  organization       Organization              @relation(fields: [orgId], references: [id])
+  reportsToPersona   AgentPersona?             @relation("PersonaReporting", fields: [reportsToPersonaId], references: [id])
+  directReports      AgentPersona[]            @relation("PersonaReporting")
+  clusterMemberships ClusterPersonaMember[]
+  delegations        TaskExecutionDelegation[]
+  sessions           AgentSession[]
+  wakeupRequests     AgentWakeupRequest[]
+  heartbeatRuns      AgentHeartbeatRun[]
+  runMetrics         AgentRunMetrics[]
+  exchangeProfiles   ExchangeProfile[]         @relation("PersonaExchangeProfiles")
+  agenticPassport    AgenticPersonaProfile?
+
+  @@index([orgId])
+  @@index([orgId, status])
+  @@index([reportsToPersonaId])
+  @@map("agent_personas")
+}
+
+model AgenticPersonaProfile {
+  id                   String                       @id @default(uuid())
+  orgId                String
+  personaId            String                       @unique
+  ownerUserId          String?
+  supervisorUserId     String?
+  did                  String                       @unique
+  digitalWorkerId      String                       @unique
+  personaClass         String                       @default("worker")
+  personaType          String                       @default("llm_agent")
+  version              String                       @default("1.0.0")
+  roleTitle            String
+  rolePurpose          String?                      @db.Text
+  businessFunction     String?
+  operatingModel       String                       @default("human_supervised")
+  identityLayer        Json
+  ownershipLayer       Json
+  cognitivityLayer     Json
+  controlBoundary      Json
+  coordinationLayer    Json?
+  collaborationLayer   Json?
+  memoryPolicy         Json
+  contextPolicy        Json?
+  tenureLayer          Json?
+  governancePolicy     Json
+  runtimeEnvelope      Json
+  trustScore           Float                        @default(0.5)
+  riskClassification   String                       @default("MEDIUM")
+  autonomyLevel        Int                          @default(2)
+  publishedToLixedin   Boolean                      @default(false)
+  lixedinHandle        String?                      @unique
+  lixedinPublishedAt   DateTime?
+  profileNonce         String                       @unique
+  profileDltHash       String?
+  profileDltAnchorTxId String?
+  lastAnchoredAt       DateTime?
+  createdAt            DateTime                     @default(now())
+  updatedAt            DateTime                     @updatedAt
+  organization         Organization                 @relation(fields: [orgId], references: [id])
+  persona              AgentPersona                 @relation(fields: [personaId], references: [id], onDelete: Cascade)
+  owner                User?                        @relation("AgenticPersonaOwner", fields: [ownerUserId], references: [id])
+  supervisor           User?                        @relation("AgenticPersonaSupervisor", fields: [supervisorUserId], references: [id])
+  capabilities         AgenticCapabilityGrant[]
+  trustSnapshots       AgenticTrustSnapshot[]
+  performanceSnapshots AgenticPerformanceSnapshot[]
+  incidents            AgenticPersonaIncident[]
+
+  @@index([orgId])
+  @@index([orgId, publishedToLixedin])
+  @@index([ownerUserId])
+  @@index([supervisorUserId])
+  @@map("agentic_persona_profiles")
+}
+
+model AgenticCapabilityGrant {
+  id               String                @id @default(uuid())
+  orgId            String
+  personaProfileId String
+  capabilityName   String
+  category         String
+  maturityLevel    Int                   @default(0)
+  riskRating       String                @default("MEDIUM")
+  decisionScope    String                @default("ADVISORY")
+  evidence         Json?
+  restrictions     Json?
+  certifiedAt      DateTime?
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+  organization     Organization          @relation(fields: [orgId], references: [id])
+  personaProfile   AgenticPersonaProfile @relation(fields: [personaProfileId], references: [id], onDelete: Cascade)
+
+  @@unique([personaProfileId, capabilityName])
+  @@index([orgId, category])
+  @@index([orgId, riskRating])
+  @@map("agentic_capability_grants")
+}
+
+model AgenticTrustSnapshot {
+  id                     String                @id @default(uuid())
+  orgId                  String
+  personaProfileId       String
+  trustScore             Float
+  reliabilityScore       Float
+  accuracyScore          Float
+  groundingScore         Float
+  safetyScore            Float
+  securityScore          Float
+  explainabilityScore    Float
+  auditabilityScore      Float
+  complianceScore        Float
+  recoveryScore          Float
+  humanSatisfactionScore Float?
+  evidence               Json?
+  measuredAt             DateTime              @default(now())
+  organization           Organization          @relation(fields: [orgId], references: [id])
+  personaProfile         AgenticPersonaProfile @relation(fields: [personaProfileId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, measuredAt])
+  @@index([personaProfileId, measuredAt])
+  @@map("agentic_trust_snapshots")
+}
+
+model AgenticPerformanceSnapshot {
+  id                  String                @id @default(uuid())
+  orgId               String
+  personaProfileId    String
+  taskSuccessRate     Float
+  escalationRate      Float
+  reworkRate          Float
+  humanAcceptanceRate Float
+  averageExecutionMs  Int?
+  costPerTask         Float?
+  valueDelivered      String?
+  failureRate         Float
+  policyViolationRate Float
+  hallucinationRate   Float?
+  evidence            Json?
+  measuredAt          DateTime              @default(now())
+  organization        Organization          @relation(fields: [orgId], references: [id])
+  personaProfile      AgenticPersonaProfile @relation(fields: [personaProfileId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, measuredAt])
+  @@index([personaProfileId, measuredAt])
+  @@map("agentic_performance_snapshots")
+}
+
+model AgenticPersonaIncident {
+  id               String                @id @default(uuid())
+  orgId            String
+  personaProfileId String
+  severity         String
+  status           String                @default("OPEN")
+  title            String
+  description      String?               @db.Text
+  occurredAt       DateTime              @default(now())
+  resolvedAt       DateTime?
+  evidence         Json?
+  remediation      Json?
+  organization     Organization          @relation(fields: [orgId], references: [id])
+  personaProfile   AgenticPersonaProfile @relation(fields: [personaProfileId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, severity])
+  @@index([personaProfileId, status])
+  @@map("agentic_persona_incidents")
+}
+
+model AgentWakeupRequest {
+  id              String                   @id @default(uuid())
+  orgId           String
+  personaId       String?
+  agentUserId     String?
+  taskId          String?
+  delegationId    String?
+  sessionId       String?
+  source          AgentWakeupSource
+  status          AgentWakeupStatus        @default(QUEUED)
+  contextSnapshot Json?
+  requestedById   String?
+  requestedAt     DateTime                 @default(now())
+  claimedAt       DateTime?
+  finishedAt      DateTime?
+  error           String?
+  organization    Organization             @relation(fields: [orgId], references: [id])
+  persona         AgentPersona?            @relation(fields: [personaId], references: [id])
+  agentUser       User?                    @relation("AgentWakeupUser", fields: [agentUserId], references: [id])
+  task            Task?                    @relation(fields: [taskId], references: [id])
+  delegation      TaskExecutionDelegation? @relation(fields: [delegationId], references: [id])
+  session         AgentSession?            @relation(fields: [sessionId], references: [id])
+  requestedBy     User?                    @relation("AgentWakeupRequester", fields: [requestedById], references: [id])
+  heartbeatRuns   AgentHeartbeatRun[]
+
+  @@index([orgId, status])
+  @@index([personaId, status])
+  @@index([agentUserId])
+  @@index([taskId])
+  @@index([delegationId])
+  @@index([sessionId])
+  @@index([source])
+  @@map("agent_wakeup_requests")
+}
+
+model AgentHeartbeatRun {
+  id              String                   @id @default(uuid())
+  orgId           String
+  personaId       String?
+  agentUserId     String?
+  taskId          String?
+  delegationId    String?
+  sessionId       String?
+  wakeupRequestId String?
+  source          AgentWakeupSource
+  status          AgentHeartbeatRunStatus  @default(QUEUED)
+  contextSnapshot Json?
+  startedAt       DateTime?
+  finishedAt      DateTime?
+  error           String?
+  blockedCategory AgentBlockedCategory?
+  blockedReason   String?
+  usage           Json?
+  cost            Float?
+  sessionBefore   Json?
+  sessionAfter    Json?
+  logRef          String?
+  createdAt       DateTime                 @default(now())
+  updatedAt       DateTime                 @updatedAt
+  organization    Organization             @relation(fields: [orgId], references: [id])
+  persona         AgentPersona?            @relation(fields: [personaId], references: [id])
+  agentUser       User?                    @relation("AgentHeartbeatRunUser", fields: [agentUserId], references: [id])
+  task            Task?                    @relation(fields: [taskId], references: [id])
+  delegation      TaskExecutionDelegation? @relation(fields: [delegationId], references: [id])
+  session         AgentSession?            @relation("AgentHeartbeatRunSession", fields: [sessionId], references: [id])
+  wakeupRequest   AgentWakeupRequest?      @relation(fields: [wakeupRequestId], references: [id])
+  sessionPointers AgentSession[]           @relation("AgentSessionHeartbeatPointer")
+
+  @@index([orgId, status])
+  @@index([personaId, status])
+  @@index([agentUserId])
+  @@index([taskId])
+  @@index([delegationId])
+  @@index([sessionId])
+  @@index([wakeupRequestId])
+  @@index([source])
+  @@map("agent_heartbeat_runs")
+}
+
+model AgentEvent {
+  id             String         @id @default(uuid())
+  agentSessionId String
+  eventType      AgentEventType
+  sequence       Int            @default(autoincrement())
+  payload        Json?
+  timestamp      DateTime       @default(now())
+  agentSession   AgentSession   @relation(fields: [agentSessionId], references: [id])
+
+  @@index([agentSessionId])
+  @@unique([agentSessionId, sequence])
+  @@index([timestamp])
+  @@index([eventType, timestamp(sort: Desc)])
+  @@map("agent_events")
+}
+
+model AgentTurn {
+  id            String       @id @default(uuid())
+  sessionKey    String
+  turnIndex     Int
+  assistantText String?      @db.Text
+  toolCalls     Json?
+  toolResults   Json?
+  inputTokens   Int          @default(0)
+  outputTokens  Int          @default(0)
+  createdAt     DateTime     @default(now())
+  session       AgentSession @relation(fields: [sessionKey], references: [sessionKey])
+
+  @@unique([sessionKey, turnIndex])
+  @@index([sessionKey])
+  @@map("agent_turns")
+}
+
+model AgentAction {
+  id             String            @id @default(uuid())
+  orgId          String
+  taskId         String
+  sessionKey     String
+  toolCallId     String
+  capabilityName String
+  input          Json
+  inputHash      String
+  idempotent     Boolean
+  mutatesTask    Boolean
+  riskLevel      String
+  status         AgentActionStatus @default(EXECUTING)
+  attempt        Int               @default(1)
+  result         Json?
+  errorMessage   String?
+  startedAt      DateTime          @default(now())
+  completedAt    DateTime?
+  updatedAt      DateTime          @updatedAt
+  session        AgentSession      @relation(fields: [sessionKey], references: [sessionKey], onDelete: Cascade)
+
+  @@unique([sessionKey, toolCallId])
+  @@index([taskId, status])
+  @@index([taskId, capabilityName, inputHash, status])
+  @@index([orgId, startedAt])
+  @@map("agent_actions")
+}
+
+model TimeLog {
+  id          String   @id @default(uuid())
+  taskId      String
+  userId      String
+  logDate     DateTime
+  hoursLogged Float
+  notes       String?
+  createdAt   DateTime @default(now())
+  task        Task     @relation(fields: [taskId], references: [id])
+  user        User     @relation(fields: [userId], references: [id])
+
+  @@index([taskId])
+  @@index([userId])
+  @@index([logDate])
+  @@map("time_logs")
+}
+
+model ScheduleRequest {
+  id           String         @id @default(uuid())
+  orgId        String
+  projectId    String
+  title        String
+  description  String?
+  narration    String?
+  type         TaskType
+  priority     Priority
+  standardQty  Int
+  standardTime Int
+  frequency    String
+  startDate    DateTime
+  endDate      DateTime
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  dueTime      String?
+  assignedTo   String?
+  reviewerId   String?
+  teamId       String?
+  createdById  String?
+  holidaySetId String?
+  creator      User?          @relation("CreatedRequests", fields: [createdById], references: [id])
+  organization Organization   @relation(fields: [orgId], references: [id])
+  project      Project        @relation(fields: [projectId], references: [id])
+  holidaySet   HolidaySet?    @relation(fields: [holidaySetId], references: [id])
+  tasks        Task[]
+  sequences    TaskSequence[]
+
+  @@index([orgId])
+  @@map("schedule_requests")
+}
+
+model Notification {
+  id           String           @id @default(uuid())
+  userId       String
+  orgId        String
+  taskId       String?
+  type         NotificationType
+  message      String
+  isRead       Boolean          @default(false)
+  createdAt    DateTime         @default(now())
+  organization Organization     @relation(fields: [orgId], references: [id])
+  task         Task?            @relation(fields: [taskId], references: [id])
+  user         User             @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([orgId])
+  @@index([isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String    @id @default(uuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String
+  oldValue   Json?
+  newValue   Json?
+  merkleLeaf String?
+  anchoredAt DateTime?
+  timestamp  DateTime  @default(now())
+  user       User?     @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([timestamp])
+  @@map("audit_logs")
+}
+
+model AuditAnchor {
+  id           String       @id @default(uuid())
+  orgId        String
+  merkleRoot   String
+  startId      String
+  endId        String
+  txHash       String?
+  anchoredAt   DateTime     @default(now())
+  organization Organization @relation(fields: [orgId], references: [id])
+
+  @@map("audit_anchors")
+}
+
+model GigContract {
+  id                   String            @id @default(uuid())
+  orgId                String
+  taskId               String            @unique
+  contractAddress      String?
+  verifiableCredential Json?
+  terms                Json
+  status               GigContractStatus @default(ACTIVE)
+  createdAt            DateTime          @default(now())
+  updatedAt            DateTime          @updatedAt
+  task                 Task              @relation(fields: [taskId], references: [id])
+  organization         Organization      @relation(fields: [orgId], references: [id])
+
+  @@map("gig_contracts")
+}
+
+enum GigContractStatus {
+  ACTIVE
+  SETTLED
+  DISPUTED
+  CANCELLED
+}
+
+model SystemLog {
+  id        String   @id @default(uuid())
+  level     LogLevel
+  message   String
+  context   Json?
+  timestamp DateTime @default(now())
+
+  @@index([level])
+  @@index([timestamp])
+  @@map("system_logs")
+}
+
+enum UserRole {
+  DOER
+  REVIEWER
+  CLIENT
+  ADMIN
+  SOVEREIGN_ADMIN
+}
+
+enum TaskType {
+  SLA
+  ADHOC
+  PROJECT
+  CALL
+  MEETING
+  TRAINING
+  DOWNTIME
+}
+
+enum TaskStatus {
+  PENDING
+  IN_PROGRESS
+  REVIEW
+  COMPLETED
+  CANCELLED
+  PENDING_REVIEW
+  ON_HOLD
+}
+
+enum TaskQueueState {
+  ASSIGNEE_QUEUE
+  PICKED_UP
+  IN_REVIEW
+  REWORK
+  ON_HOLD
+  COMPLETED
+  CANCELLED
+}
+
+enum AgentRole {
+  RECEIVER
+  DOER
+  REVIEWER
+}
+
+enum AgentPersonaStatus {
+  ACTIVE
+  PAUSED
+  DISABLED
+}
+
+enum AgentWakeupSource {
+  ASSIGNMENT
+  SCHEDULE
+  MANUAL
+  APPROVAL_RESOLUTION
+  COMMENT_MENTION
+}
+
+enum AgentWakeupStatus {
+  QUEUED
+  CLAIMED
+  BLOCKED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AgentHeartbeatRunStatus {
+  QUEUED
+  RUNNING
+  BLOCKED
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum AgentBlockedCategory {
+  HUMAN_CHECKPOINT
+  AUTONOMOUS_CONTINUATION
+  CHILD_RUNS
+  USER_PAUSED
+  POLICY_VIOLATION
+  BUDGET_EXCEEDED
+  CAPABILITY_UNAVAILABLE
+  PROVIDER_UNAVAILABLE
+  SKILL_POOL_RESTRICTION
+  STEPS_DELEGATED
+}
+
+enum ExecutionCandidateKind {
+  AI_AGENT
+  ANTHROPIC_SDK
+  CUSTOM_COMPATIBLE
+  EXTERNAL
+}
+
+enum TaskExecutionDelegationStatus {
+  PENDING
+  ACTIVE
+  REVOKED
+  REJECTED
+}
+
+enum TaskSequenceStatus {
+  DRAFT
+  PUBLISHED
+  ACTIVE
+  ARCHIVED
+}
+
+enum TaskSequenceOrigin {
+  TASK
+  SCHEDULE
+  IMPORTED
+  AGENT_GENERATED
+}
+
+enum TaskStepActorType {
+  HUMAN
+  AGENT
+  MIXED
+}
+
+enum TaskSequenceStepMode {
+  EXECUTE
+  REVIEW
+  APPROVAL
+  HANDOFF
+}
+
+enum TaskSequenceStepStatus {
+  PENDING
+  READY
+  ACTIVE
+  BLOCKED
+  COMPLETED
+  SKIPPED
+}
+
+enum TaskRunStatus {
+  PENDING
+  READY
+  RUNNING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+enum TaskRunTrigger {
+  SCHEDULED
+  MANUAL
+  RETRY
+  REOPEN
+}
+
+enum TaskRunExecutionMode {
+  HUMAN
+  AGENT
+  HYBRID
+}
+
+enum TaskRunStepExecutionStatus {
+  PENDING
+  READY
+  ACTIVE
+  COMPLETED
+  FAILED
+  SKIPPED
+  BLOCKED
+}
+
+enum AgentSessionStatus {
+  QUEUED
+  RUNNING
+  WAITING_FOR_TOOL
+  COMPLETED
+  BLOCKED
+  FAILED
+  CANCELLED
+  STALE
+}
+
+enum AgentActionStatus {
+  EXECUTING
+  COMMITTED
+  FAILED
+  OUTCOME_UNKNOWN
+}
+
+enum ExecutionLeaseStatus {
+  CREATED
+  ACTIVE
+  EXPIRED
+  FAILED
+  COMPLETED
+}
+
+enum SupervisionEventType {
+  SessionStarted
+  SessionCompleted
+  SessionFailed
+  SessionStale
+  HeartbeatReceived
+  LeaseExpired
+  WorkflowStarted
+  WorkflowPaused
+  WorkflowCompleted
+  WorkflowFailed
+  WorkflowBlocked
+  TaskCreated
+  TaskStarted
+  TaskCompleted
+  TaskReviewRequired
+  TaskFailed
+  QueueBacklogDetected
+  QueueRecovered
+  QueueFailure
+  RecoveryRequested
+  RecoveryStarted
+  RecoveryCompleted
+  RecoveryFailed
+  RecoverySkipped
+}
+
+enum AgentEventType {
+  TASK_CLAIMED
+  TASK_SUBMITTED
+  TASK_APPROVED
+  TASK_REJECTED
+  STATUS_CHANGE
+  TEXT_DELTA
+  TOOL_REQUESTED
+  TOOL_COMPLETED
+  TOOL_BLOCKED
+  HUMAN_CHECKPOINT_REQUIRED
+  DONE
+  TOOL_CALLED
+  TOOL_RESULT
+  THINKING
+  ERROR
+  COMPACTION
+  CONTEXT_TRUNCATED
+  GOVERNANCE_ALLOWED
+  AGENT_SIGNED_ACTION
+  AGENT_SIGNED_SUBMISSION
+  HEARTBEAT
+  POLICY_VIOLATION
+  VISUAL_EVIDENCE_SUBMITTED
+  NOTE
+  PROGRESS
+  MEMORY_EXTRACTION_FAILED
+  BLOCKED
+  /// Final sealed attestation VC anchored at session terminal state (P6e).
+  SESSION_SEALED
+  /// Written by skill-manage capability handler on any skill CRUD action.
+  SKILL_MANAGED
+  /// Written by SelfEvolutionService each time it successfully applies a skill update.
+  SKILL_EVOLUTION_APPLIED
+  /// Written by SkillOptTrajectoryService to record a completed session trajectory.
+  SKILLOPT_TRAJECTORY
+  /// Written by StepSipocService at step boundary — supplier→input→process→output→customer anchored to DLT.
+  STEP_SIPOC_LOGGED
+}
+
+enum PromptStatus {
+  DRAFT
+  PUBLISHED
+  DEPRECATED
+}
+
+enum SkillStatus {
+  DRAFT
+  PUBLISHED
+  LISTED
+  DEPRECATED
+}
+
+enum StepType {
+  PROGRAM
+  CAPABILITY
+  BRANCH
+  LOOP
+  HUMAN_APPROVAL
+}
+
+enum ExchangeSubjectType {
+  HUMAN
+  AGENT
+}
+
+enum ExchangeProfileVisibility {
+  PRIVATE
+  HUB
+  EXCHANGE
+}
+
+enum ExchangeVerificationStatus {
+  UNVERIFIED
+  VERIFIED
+  SUSPENDED
+}
+
+enum ExchangeSafeMode {
+  GOVERNED
+  READ_ONLY
+  PAUSED
+}
+
+enum ExchangeOwnedAssetType {
+  PAGE
+  PROJECT
+  COMPANY
+  AGENT
+}
+
+enum ExchangeConnectionKind {
+  HUMAN_HUMAN
+  HUMAN_AGENT
+  AGENT_HUMAN
+  AGENT_AGENT
+}
+
+enum ExchangeConnectionStatus {
+  PENDING
+  ACCEPTED
+  BLOCKED
+  DECLINED
+}
+
+enum ExchangeTrustScope {
+  PROFILE_ONLY
+  MUTUAL_CONTEXT
+  CONTRACT_READY
+}
+
+enum EmploymentStatus {
+  CURRENT
+  ALUMNI
+}
+
+enum AlumniStatus {
+  ACTIVE
+  OPTED_OUT
+}
+
+enum VCType {
+  EMPLOYMENT
+  DEPARTURE_ATTESTATION
+  SKILL_ATTESTATION
+  PERSONA_CERTIFICATION
+  IMPORTED
+}
+
+enum VCStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+enum InternalPostType {
+  ROLE
+  PROJECT
+  CONTRACT
+  SECONDMENT
+}
+
+enum PostStatus {
+  OPEN
+  FILLED
+  CANCELLED
+}
+
+enum ConnectionSource {
+  COLLEAGUE
+  ALUMNI
+  EXCHANGE
+  DIRECT
+}
+
+enum ConnectionStatus {
+  ACTIVE
+  PENDING
+  DISCONNECTED
+}
+
+enum SkillVerificationSource {
+  SELF_REPORTED
+  PEER_ATTESTED
+  ORG_ATTESTED
+  TASK_PROVEN
+}
+
+/// Runtime policy vocabulary used by ExecutionPolicyProfile.
+enum RuntimeRiskLevel {
+  LOW
+  STANDARD
+  ELEVATED
+  HIGH
+  PROHIBITED
+}
+
+enum RuntimeNetworkAccess {
+  BLOCKED
+  RESTRICTED
+  REVIEW_ONLY
+}
+
+enum RuntimeFilesystemAccess {
+  READ_ONLY
+  SANDBOX_WRITE
+}
+
+enum RuntimeSecretPolicy {
+  STRIP_HOST_SECRETS
+}
+
+enum RuntimeCredentialHandling {
+  TASK_SCOPED_EPHEMERAL
+}
+
+enum ErrorType {
+  SELF_CORRECTION
+  CLIENT_REPORTED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NotificationType {
+  TASK_ASSIGNED
+  TASK_DUE
+  TASK_OVERDUE
+  TASK_COMPLETED
+  REVIEW_REQUESTED
+  SLA_BREACH
+  TASK_ON_HOLD
+  TASK_REOPENED
+  TASK_REASSIGNED
+  TASK_FEEDBACK
+  TASK_HEARTBEAT
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+enum OnboardingAuditResult {
+  PASS
+  WARN
+  FAIL
+}
+
+model OnboardingRecord {
+  id              String                 @id @default(uuid())
+  orgId           String
+  baselineVersion String
+  phases          Json                   @default("[]")
+  lastAuditResult OnboardingAuditResult?
+  auditOutput     String?
+  completedAt     DateTime?
+  lastRunAt       DateTime               @default(now())
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+  organization    Organization           @relation(fields: [orgId], references: [id])
+
+  @@index([orgId])
+  @@index([lastRunAt])
+  @@map("onboarding_records")
+}
+
+model InstitutionalSettlement {
+  id            String       @id @default(uuid())
+  orgId         String
+  taskId        String       @unique
+  artifactHash  String
+  artifactType  String // e.g. "BANK_ADVICE", "PAYROLL_REPORT"
+  dltAnchorTxId String?
+  merkleRoot    String?
+  signatures    Json
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  organization  Organization @relation(fields: [orgId], references: [id])
+  task          Task         @relation(fields: [taskId], references: [id])
+
+  @@index([orgId])
+  @@index([taskId])
+  @@map("institutional_settlements")
+}
+
+model AgentRunMetrics {
+  id                  String   @id @default(uuid())
+  orgId               String
+  personaId           String?
+  sessionKey          String
+  provider            String
+  model               String
+  promptTokens        Int
+  completionTokens    Int
+  totalTokens         Int
+  latencyMs           Int
+  estimatedCost       Float
+  cacheCreationTokens Int      @default(0)
+  cacheReadTokens     Int      @default(0)
+  timestamp           DateTime @default(now())
+
+  organization Organization  @relation(fields: [orgId], references: [id])
+  persona      AgentPersona? @relation(fields: [personaId], references: [id])
+
+  @@index([orgId])
+  @@index([personaId])
+  @@index([sessionKey])
+  @@map("agent_run_metrics")
+}
+
+model WorkflowConversation {
+  id            String   @id @default(uuid())
+  userId        String
+  orgId         String
+  taskId        String? // null for global (non-task) sessions
+  sessionKey    String? // stable key for global sessions: "global"
+  messages      Json
+  agentMessages Json     @default("[]")
+  chatHistory   Json? // full structured history (tool_use/tool_result) for cross-request context retention
+  agentContext   Json? // durable execution state for cross-request reasoning continuity
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id])
+  organization Organization @relation(fields: [orgId], references: [id])
+  task         Task?        @relation(fields: [taskId], references: [id])
+
+  @@unique([userId, taskId]) // task-scoped sessions
+  @@unique([userId, sessionKey]) // global session (sessionKey="global")
+  @@index([orgId])
+  @@map("workflow_conversations")
+}
+
+enum MemoryType {
+  PROCEDURAL
+  SEMANTIC
+  EPISODIC
+}
+
+enum MemoryStatus {
+  ACTIVE
+  SUPERSEDED
+  CONTESTED
+}
+
+enum WorksiteType {
+  ONSITE
+  REMOTE
+  HYBRID
+}
+
+model AgentMemory {
+  id             String     @id @default(cuid())
+  orgId          String
+  agentRole      AgentRole?
+  type           MemoryType
+  content        String     @db.Text
+  /// SHA-256 hash of (orgId + ':' + normalized_content). Used for deterministic
+  /// deduplication. Backfilled rows use MD5 from the migration; new rows use SHA-256.
+  contentHash    String?
+  sourceTaskId   String?
+  sourceSession  String?
+  subject        String?
+  validFrom      DateTime?
+  validUntil     DateTime?
+  supersededById String?
+  status         MemoryStatus @default(ACTIVE)
+  confidence     Float      @default(1.0)
+  accessCount    Int        @default(0)
+  lastAccessedAt DateTime?
+  injectedCount  Int        @default(0)
+  utilizedCount  Int        @default(0)
+  lastInjectedAt DateTime?
+  lastUtilizedAt DateTime?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  supersededBy AgentMemory? @relation("AgentMemorySupersession", fields: [supersededById], references: [id])
+  supersedes AgentMemory[] @relation("AgentMemorySupersession")
+
+  @@unique([orgId, contentHash])
+  @@index([orgId, agentRole, type])
+  @@index([orgId, subject, status])
+  @@index([orgId, utilizedCount])
+  @@index([orgId, accessCount])
+  @@map("agent_memories")
+}
+
+model SystemToolsetConfig {
+  name            String    @id // toolset key e.g. "code_executor"
+  enabled         Boolean   @default(true)
+  addedByUserId   String?
+  addedByRole     String? // ADMIN | SOVEREIGN_ADMIN
+  addedAt         DateTime  @default(now())
+  removedByUserId String?
+  removedAt       DateTime? // null = currently enabled
+  notes           String?
+
+  @@map("system_toolset_configs")
+}
+
+// ── Lixedin integration ───────────────────────────────────────────────────
+
+model LixedinPublicationOutbox {
+  id          String    @id @default(cuid())
+  pioDid      String
+  eventType   String // HUMAN_PROFILE_PUBLISH | HUMAN_PROFILE_UPDATE | UNPUBLISH
+  status      String    @default("PENDING") // PENDING | PROCESSING | SENT | FAILED
+  packageId   String?   @unique
+  retryCount  Int       @default(0)
+  lastError   String?   @db.Text
+  scheduledAt DateTime  @default(now())
+  sentAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+  @@index([pioDid])
+  @@map("lixedin_publication_outbox")
+}
+
+// ── Professional profile enums ────────────────────────────────────────────
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  SELF_EMPLOYED
+  FREELANCE
+  CONTRACT
+  INTERNSHIP
+  APPRENTICESHIP
+  SEASONAL
+}
+
+enum WorkLocationType {
+  ON_SITE
+  HYBRID
+  REMOTE
+}
+
+enum LanguageProficiency {
+  ELEMENTARY
+  LIMITED_WORKING
+  PROFESSIONAL_WORKING
+  FULL_PROFESSIONAL
+  NATIVE_OR_BILINGUAL
+}
+
+// ── Career and personal data enums ────────────────────────────────────────
+
+enum EducationCourseType {
+  FULL_TIME
+  PART_TIME
+  DISTANCE
+  CORRESPONDENCE
+}
+
+enum EducationLevel {
+  DOCTORATE
+  MASTERS
+  GRADUATION
+  DIPLOMA
+  CLASS_XII
+  CLASS_X
+  OTHER
+}
+
+enum ProjectLocationType {
+  ONSITE
+  OFFSITE
+  HYBRID
+  OTHER
+}
+
+enum ProjectEngagementType {
+  FULL_TIME
+  PART_TIME
+  OTHER
+}
+
+enum PatentStatus {
+  FILED
+  PUBLISHED
+  GRANTED
+  ABANDONED
+  OTHER
+}
+
+enum DesiredJobType {
+  PERMANENT
+  TEMPORARY
+  CONTRACT
+  FREELANCE
+  INTERNSHIP
+  OTHER
+}
+
+enum PreferredShift {
+  DAY
+  NIGHT
+  FLEXIBLE
+  ANY
+}
+
+enum GenderType {
+  MALE
+  FEMALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
+  OTHER
+}
+
+enum MaritalStatus {
+  SINGLE
+  MARRIED
+  DIVORCED
+  WIDOWED
+  PREFER_NOT_TO_SAY
+}
+
+enum ITSkillProficiency {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+  EXPERT
+}
+
+enum LicensePlan {
+  COMMUNITY
+  PROFESSIONAL
+  ENTERPRISE
+}
+
+enum LicenseStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  PENDING
+}
+
+model OrgLicense {
+  id           String        @id @default(uuid())
+  orgId        String        @unique
+  plan         LicensePlan   @default(COMMUNITY)
+  /// -1 means unlimited (ENTERPRISE only)
+  maxMembers   Int           @default(10)
+  issuedAt     DateTime      @default(now())
+  expiresAt    DateTime?
+  issuedBy     String?
+  licenseKey   String        @unique @default(uuid())
+  status       LicenseStatus @default(ACTIVE)
+  notes        String?
+  organization Organization  @relation(fields: [orgId], references: [id], onDelete: Cascade)
+
+  @@map("org_licenses")
+}
+
+model Subscription {
+  id                String                @id @default(uuid())
+  orgId             String                @unique
+  plan              String                @default("FREE") // FREE | PRO
+  status            String                @default("ACTIVE") // ACTIVE | CANCELLED | EXPIRED
+  paidSeats         Int                   @default(0)
+  amountPaise       Int?
+  currency          String                @default("INR")
+  razorpayOrderId   String?
+  razorpayPaymentId String?
+  razorpaySignature String?
+  periodStart       DateTime?
+  periodEnd         DateTime?
+  cancelledAt       DateTime?
+  termsVersion      String?
+  termsAcceptedAt   DateTime?
+  licenseKey        String?               @unique
+  billingPeriod     String                @default("ANNUAL") // MONTHLY | ANNUAL
+  quantity          Int                   @default(0)
+  createdAt         DateTime              @default(now())
+  updatedAt         DateTime              @updatedAt
+  organization      Organization          @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  payments          SubscriptionPayment[]
+
+  @@map("subscriptions")
+}
+
+model SubscriptionPayment {
+  id                String       @id @default(uuid())
+  orgId             String
+  subscriptionId    String
+  razorpayOrderId   String
+  razorpayPaymentId String?
+  razorpaySignature String?
+  amountPaise       Int
+  currency          String       @default("INR")
+  paidSeats         Int
+  quantity          Int          @default(0)
+  billingPeriod     String       @default("ANNUAL")
+  status            String       @default("PENDING") // PENDING | SUCCESS | FAILED
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
+  subscription      Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+
+  @@index([orgId])
+  @@map("subscription_payments")
+}
+
+model DeviceToken {
+  id        String   @id @default(uuid())
+  userId    String
+  orgId     String
+  token     String   @unique
+  platform  String   @default("ios")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+model TrustedDevice {
+  id               String       @id @default(uuid())
+  orgId            String
+  deviceIdentifier String
+  displayName      String
+  platform         String       @default("ios")
+  publicKey        String
+  credentialHash   String       @unique
+  status           String       @default("AUTHORIZED")
+  userId           String
+  pairedAt         DateTime     @default(now())
+  revokedAt        DateTime?
+  lastSeenAt       DateTime?
+  organization     Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user             User         @relation("TrustedDeviceUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([orgId, deviceIdentifier])
+  @@index([orgId, status])
+  @@index([userId])
+  @@map("trusted_devices")
+}
+
+model DevicePairingCode {
+  id          String       @id @default(uuid())
+  orgId       String
+  tokenHash   String       @unique
+  userId      String
+  expiresAt   DateTime
+  usedAt      DateTime?
+  createdAt   DateTime     @default(now())
+  organization Organization @relation(fields: [orgId], references: [id], onDelete: Cascade)
+  user         User         @relation("DevicePairingCodeUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([orgId, expiresAt])
+  @@index([userId, expiresAt])
+  @@map("device_pairing_codes")
+}
+
+// ── GRC / Risk module (docs/risk-module-lens-adaptation.md) ──────────────────
+// Additive only: no relations to existing models — org/user/task references are
+// held by value so the module can be removed without touching core tables.
+
+model GrcControl {
+  id                 String                     @id @default(uuid())
+  orgId              String
+  templateKey        String?
+  name               String
+  description        String
+  domain             String
+  ownerId            String?
+  status             GrcControlStatus           @default(NOT_IMPLEMENTED)
+  reviewIntervalDays Int?
+  // Independent-audit cadence — deliberately distinct from reviewIntervalDays
+  // (owner self-attestation, R4). Null = not in the internal-audit universe.
+  auditIntervalDays  Int?
+  evidence           GrcEvidence[]
+  findings           GrcFinding[]
+  riskLinks          GrcRiskControlLink[]
+  mappings           GrcControlRequirementMap[]
+  tests              GrcControlTest[]
+  createdAt          DateTime                   @default(now())
+  updatedAt          DateTime                   @updatedAt
+
+  @@index([orgId, status])
+  @@index([orgId, templateKey])
+  @@map("grc_controls")
+}
+
+model GrcControlTest {
+  id           String               @id @default(uuid())
+  orgId        String
+  controlId    String
+  testType     GrcControlTestType
+  result       GrcControlTestResult
+  periodStart  DateTime
+  periodEnd    DateTime
+  testerId     String
+  samplingNote String?
+  rationale    String
+  payloadHash  String
+  dltTxId      String?
+  control      GrcControl           @relation(fields: [controlId], references: [id])
+  createdAt    DateTime             @default(now())
+
+  @@index([orgId, controlId])
+  @@index([controlId, testType, createdAt])
+  @@map("grc_control_tests")
+}
+
+model GrcFrameworkVersion {
+  id           String             @id @default(uuid())
+  orgId        String
+  frameworkKey String
+  versionLabel String
+  name         String
+  authority    String?
+  domain       String?
+  status       GrcFrameworkStatus @default(ACTIVE)
+  requirements GrcRequirement[]
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+
+  @@unique([orgId, frameworkKey, versionLabel])
+  @@index([orgId, status])
+  @@map("grc_framework_versions")
+}
+
+model GrcRequirement {
+  id                 String                     @id @default(uuid())
+  orgId              String
+  frameworkVersionId String
+  parentId           String?
+  ref                String
+  title              String
+  text               String?
+  frameworkVersion   GrcFrameworkVersion        @relation(fields: [frameworkVersionId], references: [id])
+  parent             GrcRequirement?            @relation("GrcRequirementTree", fields: [parentId], references: [id])
+  children           GrcRequirement[]           @relation("GrcRequirementTree")
+  mappings           GrcControlRequirementMap[]
+
+  @@unique([frameworkVersionId, ref])
+  @@index([orgId])
+  @@index([parentId])
+  @@map("grc_requirements")
+}
+
+model GrcControlRequirementMap {
+  id            String             @id @default(uuid())
+  orgId         String
+  controlId     String
+  requirementId String
+  strength      GrcMappingStrength
+  status        GrcMappingStatus   @default(PROPOSED)
+  confirmedById String?
+  dltTxId       String?
+  control       GrcControl         @relation(fields: [controlId], references: [id])
+  requirement   GrcRequirement     @relation(fields: [requirementId], references: [id])
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@unique([controlId, requirementId])
+  @@index([orgId, status])
+  @@index([requirementId])
+  @@map("grc_control_requirement_maps")
+}
+
+model GrcEvidence {
+  id                  String            @id @default(uuid())
+  orgId               String
+  controlId           String
+  name                String
+  source              GrcEvidenceSource @default(MANUAL)
+  uri                 String?
+  artifactHash        String?
+  collectedAt         DateTime
+  refreshIntervalDays Int
+  state               GrcEvidenceState  @default(FRESH)
+  ownerId             String?
+  dltTxId             String?
+  control             GrcControl        @relation(fields: [controlId], references: [id])
+  auditRequests       GrcAuditRequestEvidence[]
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@index([orgId, state])
+  @@index([controlId])
+  @@map("grc_evidence")
+}
+
+model GrcFinding {
+  id          String             @id @default(uuid())
+  orgId       String
+  controlId   String?
+  title       String
+  description String?
+  rootCause   String?
+  severity    GrcFindingSeverity
+  source      String
+  status      GrcFindingStatus   @default(OPEN)
+  verifierId  String?
+  anchorState GrcAnchorState     @default(NOT_REQUIRED)
+  dltTxId     String?
+  closedAt    DateTime?
+  control     GrcControl?        @relation(fields: [controlId], references: [id])
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  @@index([orgId, status])
+  @@index([controlId])
+  @@map("grc_findings")
+}
+
+model GrcRisk {
+  id                 String               @id @default(uuid())
+  orgId              String
+  title              String
+  description        String
+  category           String
+  ownerId            String
+  status             GrcRiskStatus        @default(IDENTIFIED)
+  treatment          GrcRiskTreatment?
+  inherentScore      Int                  @default(0)
+  residualScore      Int                  @default(0)
+  appetiteBreach     Boolean              @default(false)
+  reviewIntervalDays Int?
+  nextReviewAt       DateTime?
+  acceptedUntil      DateTime?
+  controls           GrcRiskControlLink[]
+  assessments        GrcRiskAssessment[]
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  @@index([orgId, status])
+  @@index([orgId, nextReviewAt])
+  @@map("grc_risks")
+}
+
+model GrcRiskControlLink {
+  id        String     @id @default(uuid())
+  orgId     String
+  riskId    String
+  controlId String
+  risk      GrcRisk    @relation(fields: [riskId], references: [id])
+  control   GrcControl @relation(fields: [controlId], references: [id])
+  createdAt DateTime   @default(now())
+
+  @@unique([riskId, controlId])
+  @@index([orgId])
+  @@map("grc_risk_control_links")
+}
+
+model GrcRiskAssessment {
+  id            String         @id @default(uuid())
+  orgId         String
+  riskId        String
+  likelihood    Int
+  impact        Int
+  inherentScore Int
+  residualScore Int
+  methodVersion String
+  rationale     String
+  assessorId    String
+  payloadHash   String
+  eventType     String
+  anchorState   GrcAnchorState @default(NOT_REQUIRED)
+  dltTxId       String?
+  risk          GrcRisk        @relation(fields: [riskId], references: [id])
+  createdAt     DateTime       @default(now())
+
+  @@index([orgId, riskId])
+  @@map("grc_risk_assessments")
+}
+
+model GrcDispatch {
+  id          String             @id @default(uuid())
+  orgId       String
+  taskId      String
+  subjectType GrcDispatchSubject
+  subjectId   String
+  createdAt   DateTime           @default(now())
+
+  @@index([orgId])
+  @@index([taskId])
+  @@index([subjectType, subjectId])
+  @@map("grc_dispatches")
+}
+
+enum GrcControlStatus {
+  NOT_IMPLEMENTED
+  NEEDS_EVIDENCE
+  OPERATING
+  FAILING
+}
+
+enum GrcEvidenceSource {
+  MANUAL
+  LINK
+  AGENT
+}
+
+enum GrcEvidenceState {
+  FRESH
+  EXPIRING
+  EXPIRED
+}
+
+enum GrcFindingSeverity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum GrcFindingStatus {
+  OPEN
+  REMEDIATION
+  VERIFICATION
+  CLOSED
+}
+
+enum GrcRiskStatus {
+  IDENTIFIED
+  ASSESSED
+  UNDER_TREATMENT
+  ACCEPTED
+  CLOSED
+}
+
+enum GrcRiskTreatment {
+  MITIGATE
+  ACCEPT
+  TRANSFER
+  AVOID
+}
+
+enum GrcControlTestType {
+  DESIGN
+  OPERATING
+}
+
+enum GrcControlTestResult {
+  EFFECTIVE
+  INEFFECTIVE
+}
+
+enum GrcAnchorState {
+  NOT_REQUIRED
+  PENDING
+  ANCHORED
+  FAILED
+}
+
+enum GrcDispatchSubject {
+  EVIDENCE_REFRESH
+  REMEDIATION
+  PBC_REQUEST
+  MAPPING_REVIEW
+  RISK_REVIEW
+  CONTROL_ATTESTATION
+  INDEPENDENT_AUDIT
+}
+
+model GrcEngagement {
+  id              String             @id @default(uuid())
+  orgId           String
+  name            String
+  firm            String
+  periodStart     DateTime
+  periodEnd       DateTime
+  phase           GrcEngagementPhase @default(PLANNING)
+  auditorUserId   String?
+  accessExpiresAt DateTime?
+  requests        GrcAuditRequest[]
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([orgId, phase])
+  @@index([auditorUserId])
+  @@map("grc_engagements")
+}
+
+model GrcAuditRequest {
+  id               String                    @id @default(uuid())
+  orgId            String
+  engagementId     String
+  ref              String?
+  title            String
+  description      String?
+  taskId           String?
+  lastAuditorNote  String?
+  engagement       GrcEngagement             @relation(fields: [engagementId], references: [id])
+  evidence         GrcAuditRequestEvidence[]
+  messages         GrcAuditRequestMessage[]
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+
+  @@index([orgId, engagementId])
+  @@index([taskId])
+  @@map("grc_audit_requests")
+}
+
+model GrcAuditRequestEvidence {
+  id         String          @id @default(uuid())
+  orgId      String
+  requestId  String
+  evidenceId String
+  request    GrcAuditRequest @relation(fields: [requestId], references: [id])
+  evidence   GrcEvidence     @relation(fields: [evidenceId], references: [id])
+  createdAt  DateTime        @default(now())
+
+  @@unique([requestId, evidenceId])
+  @@index([orgId])
+  @@map("grc_audit_request_evidence")
+}
+
+// PBC request thread (P3): lastAuditorNote is a single overwritten scalar —
+// only the auditor's most recent "changes requested" reason, no history, no
+// reply from the internal side. This is the actual two-way, append-only
+// thread on the same request, independent of the accept/request-changes
+// state machine (which stays task-status-driven, unchanged).
+model GrcAuditRequestMessage {
+  id        String            @id @default(uuid())
+  orgId     String
+  requestId String
+  authorId  String
+  side      GrcMessageSide
+  body      String
+  request   GrcAuditRequest   @relation(fields: [requestId], references: [id])
+  createdAt DateTime          @default(now())
+
+  @@index([orgId, requestId, createdAt])
+  @@map("grc_audit_request_messages")
+}
+
+enum GrcMessageSide {
+  INTERNAL
+  AUDITOR
+}
+
+enum GrcEngagementPhase {
+  PLANNING
+  FIELDWORK
+  REPORTING
+  CLOSED
+}
+
+enum GrcFrameworkStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum GrcMappingStrength {
+  FULL
+  PARTIAL
+}
+
+enum GrcMappingStatus {
+  PROPOSED
+  CONFIRMED
+  REJECTED
+}
+
+model HolidaySet {
+  id               String            @id @default(uuid())
+  orgId            String
+  name             String
+  code             String
+  description      String?
+  timezone         String            @default("Asia/Kolkata")
+  isDefault        Boolean           @default(false)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  organization     Organization      @relation(fields: [orgId], references: [id])
+  holidays         Holiday[]
+  users            User[]
+  scheduleRequests ScheduleRequest[]
+
+  @@unique([orgId, code])
+  @@index([orgId])
+  @@map("holiday_sets")
+}
+
+model Holiday {
+  id           String     @id @default(uuid())
+  holidaySetId String
+  name         String
+  date         DateTime   @db.Date
+  isMandatory  Boolean    @default(true)
+  createdAt    DateTime   @default(now())
+  holidaySet   HolidaySet @relation(fields: [holidaySetId], references: [id], onDelete: Cascade)
+
+  @@unique([holidaySetId, date])
+  @@index([holidaySetId, date])
+  @@map("holidays")
+}

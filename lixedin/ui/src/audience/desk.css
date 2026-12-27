@@ -1,0 +1,426 @@
+.page.market-page.aud-page {
+  --citrus: hsl(35 100% 65%);
+  --desk: rgb(7 17 33 / 0.86);
+  --numbers: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  max-width: 1220px;
+  font-variant-numeric: tabular-nums;
+}
+.desk-head,
+.desk-pane header,
+.desk-legend,
+.desk-pane footer,
+.orbit-links button,
+.desk-list > * {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.desk-head,
+.desk-pane header,
+.desk-pane footer,
+.desk-legend {
+  flex-wrap: wrap;
+}
+.desk-head h1 {
+  font-size: clamp(30px, 3.3vw, 44px);
+  letter-spacing: -0.045em;
+}
+.desk-head span,
+.desk-pane header > span,
+.desk-history time,
+.desk-tape span,
+.orbit-figure span {
+  font: 600 11px/1.5 var(--numbers);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+.desk-head span:before,
+.orbit-links i {
+  display: inline-block;
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 12px var(--primary);
+  margin-right: 9px;
+}
+.market-page .aud-tabs {
+  margin: 16px 0;
+  padding: 10px 0;
+  backdrop-filter: blur(24px);
+  background: rgb(6 13 27 /0.92);
+  z-index: 4;
+}
+.market-page .aud-tabs .aud-tab {
+  border-color: transparent;
+}
+.market-page .aud-tabs .aud-tab.active {
+  border-color: rgb(var(--primary-glow) / 0.35);
+}
+.desk-pane,
+.desk-tape {
+  background: linear-gradient(125deg, rgb(42 75 107/0.34), transparent 65%), var(--desk);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow);
+  min-width: 0;
+}
+.desk-tape {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  overflow: hidden;
+}
+.desk-tape > div {
+  display: grid;
+  gap: 3px;
+  padding: 18px 24px;
+  border-right: 1px solid var(--border);
+}
+.desk-tape strong,
+.orbit-figure strong {
+  font: 600 clamp(26px, 2.5vw, 36px)/1.3 var(--numbers);
+  letter-spacing: -0.055em;
+}
+.desk-tape > div:first-child strong,
+.desk-pane header svg,
+.desk-list b {
+  color: var(--primary);
+}
+.desk-tape > div:nth-child(3) strong,
+.orbit-figure small {
+  color: var(--citrus);
+}
+.desk-tape small,
+.desk-pane footer,
+.desk-axis,
+.desk-line {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.desk-main {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(288px, 1fr);
+  gap: 16px;
+  margin: 16px 0;
+}
+.desk-main.only {
+  display: block;
+}
+.desk-pane {
+  padding: 21px 23px;
+}
+.desk-pane h3 {
+  font-size: 19px;
+  letter-spacing: -0.02em;
+}
+.desk-switch {
+  display: flex;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: rgb(0 0 0/0.22);
+}
+.desk-switch button,
+.desk-legend select,
+.orbit-links button,
+.desk-list button {
+  color: var(--text-secondary);
+  background: transparent;
+  border: 0;
+}
+.desk-switch button {
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  border-radius: 12px;
+}
+.desk-switch button[aria-pressed='true'] {
+  background: rgb(var(--primary-glow) / 0.15);
+  color: var(--primary);
+  box-shadow: inset 0 1px 0 rgb(255 255 255/0.1);
+}
+.desk-legend {
+  margin: 16px 0 22px;
+  justify-content: flex-start;
+}
+.desk-legend label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary);
+}
+.desk-legend label:nth-child(2) {
+  color: var(--citrus);
+}
+.desk-legend label:before {
+  content: '';
+  width: 10px;
+  height: 3px;
+  background: currentColor;
+}
+.desk-legend label:nth-child(2):before {
+  height: 10px;
+  border-radius: 2px;
+}
+.desk-legend select {
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.desk-legend option {
+  background: var(--surface);
+}
+.desk-legend b,
+.desk-history footer b,
+.orbit-links b {
+  font: 600 14px var(--numbers);
+}
+.desk-legend time {
+  margin-left: auto;
+}
+.desk-plot {
+  position: relative;
+  margin: 0 6px 0 37px;
+  height: 207px;
+  background: repeating-linear-gradient(to right, var(--border-soft) 0 1px, transparent 1px 8.3333%);
+}
+.desk-plot svg,
+.desk-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.desk-plot input {
+  opacity: 0;
+  cursor: crosshair;
+}
+.desk-plot:focus-within {
+  outline: 1px solid var(--primary);
+}
+.desk-line {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  border-top: 1px dashed var(--border);
+  font: 11px var(--numbers);
+}
+.desk-line span {
+  white-space: nowrap;
+  width: max-content;
+  position: absolute;
+  right: 101%;
+  transform: translateY(-50%);
+}
+.desk-cross {
+  position: absolute;
+  height: 100%;
+  border-left: 1px dashed var(--text-secondary);
+}
+.desk-cross i {
+  position: absolute;
+  background: var(--primary);
+  border: 2px solid var(--surface);
+  width: 12px;
+  height: 12px;
+  transform: translate(-55%, -50%);
+  border-radius: 50%;
+  box-shadow: 0 0 16px var(--primary);
+}
+.desk-axis {
+  position: relative;
+  height: 14px;
+  display: flex;
+  margin: 9px 6px 18px 37px;
+  font: 11px var(--numbers);
+}
+.desk-axis span {
+  position: absolute;
+  white-space: nowrap;
+}
+.desk-pane footer {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  justify-content: flex-start;
+  gap: 6px;
+}
+.desk-pane footer b {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.desk-pane footer span {
+  margin-left: auto;
+}
+.orbit {
+  background: radial-gradient(ellipse at 50% 42%, rgb(30 96 129/0.27), transparent 65%), var(--desk);
+}
+.orbit-figure {
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+.orbit-figure svg {
+  width: 100%;
+  max-width: 265px;
+  display: block;
+}
+.orbit-figure > div {
+  position: absolute;
+  text-align: center;
+  pointer-events: none;
+}
+.orbit-figure span {
+  display: block;
+}
+.orbit-links button {
+  padding: 9px 0;
+  width: 100%;
+  font-size: 13px;
+  gap: 8px;
+  border-top: 1px solid var(--border-soft);
+  border-radius: 0;
+}
+.orbit-links i {
+  margin-right: 2px;
+}
+.orbit-links button:first-child i {
+  background: var(--citrus);
+  box-shadow: 0 0 10px var(--citrus);
+}
+.orbit-links b {
+  margin-left: auto;
+  color: var(--text-primary);
+}
+.explorer,
+.desk-class {
+  margin: 16px 0;
+  scroll-margin-top: 150px;
+}
+.desk-list,
+.desk-class > div,
+.market-page .aud-key {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+}
+.desk-list {
+  margin: 12px 0;
+}
+.desk-list > * {
+  border: 1px solid var(--border-soft);
+  background: rgb(176 212 255/0.04);
+  border-radius: 12px;
+  text-align: left;
+  font-size: 14px;
+  min-width: 0;
+  padding: 12px;
+}
+.desk-list span {
+  overflow-wrap: anywhere;
+}
+.desk-list b {
+  margin-left: auto;
+}
+.desk-list button:hover,
+.orbit-links button:hover,
+.desk-switch button:hover {
+  background: rgb(var(--primary-glow) / 0.1);
+  color: var(--primary);
+}
+.desk-class > div > div {
+  font-size: 13px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.desk-class i,
+.desk-class em {
+  display: block;
+  height: 7px;
+  border-radius: 6px;
+}
+.desk-class i {
+  background: var(--border);
+  width: 100%;
+}
+.desk-class em {
+  background: linear-gradient(90deg, rgb(var(--primary-glow) / 0.35), var(--primary));
+}
+.desk-class > div > div + div em {
+  background: linear-gradient(90deg, rgb(255 165 38/0.36), var(--citrus));
+}
+@media (max-width: 900px) {
+  .desk-main {
+    grid-template-columns: 1fr;
+  }
+  .orbit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .orbit header {
+    grid-column: 1/-1;
+  }
+  .desk-tape {
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk-tape > div {
+    border-bottom: 1px solid var(--border);
+  }
+}
+@media (max-width: 620px) {
+  .desk-tape > div,
+  .desk-pane {
+    padding: 14px;
+  }
+  .desk-tape span {
+    font-size: 10px;
+    letter-spacing: 0.01em;
+  }
+  .desk-legend {
+    gap: 8px;
+  }
+  .desk-legend time {
+    margin-left: 0;
+  }
+  .desk-plot {
+    height: 168px;
+  }
+  .orbit {
+    display: block;
+  }
+  .orbit-figure svg {
+    max-width: 226px;
+  }
+  .desk-list,
+  .desk-class > div {
+    grid-template-columns: 1fr;
+  }
+  .desk-pane footer span {
+    margin-left: 0;
+  }
+  .desk-switch button {
+    padding: 5px 9px;
+  }
+  .desk-tape small {
+    font-size: 11px;
+  }
+}
+
+.desk-drill {
+  color: var(--primary);
+  background: rgb(var(--primary-glow) / 0.07);
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgb(var(--primary-glow) / 0.2);
+  border-radius: 12px;
+}
+.desk-drill:hover {
+  background: rgb(var(--primary-glow) / 0.18);
+}

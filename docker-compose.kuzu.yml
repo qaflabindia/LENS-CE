@@ -1,0 +1,33 @@
+# Kuzu Explorer — development graph visualiser
+#
+# DO NOT run this directly — use the companion script instead:
+#
+#   ./scripts/kuzu-explore.sh [orgId]
+#
+# The script resolves the org ID automatically from the LENS database
+# (or from the first existing data directory) and sets KUZU_ORG_ID for you.
+#
+# If you already know the org ID you can also run manually:
+#
+#   KUZU_ORG_ID=<orgId> docker compose -f docker-compose.kuzu.yml up
+#
+# MODE is READ_ONLY by default so the explorer does not conflict with the
+# server's exclusive write lock on the same database files.  Change to
+# READ_WRITE only when the server is stopped.
+#
+# Pre-req: the server must have written at least one memory for the org so
+# the database directory exists (server/data/kuzu/<orgId>/).
+#
+# Access the UI at: http://localhost:8000
+
+services:
+  kuzu-explorer:
+    image: kuzudb/explorer:latest
+    container_name: lens_kuzu_explorer
+    restart: unless-stopped
+    environment:
+      MODE: ${KUZU_EXPLORER_MODE:-READ_ONLY}
+    volumes:
+      - ./server/data/kuzu/${KUZU_ORG_ID}:/database
+    ports:
+      - '8000:8000'

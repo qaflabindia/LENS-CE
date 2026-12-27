@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lens-agent-self-evolution"
+version = "0.1.0"
+description = "Evolutionary self-improvement for LENS agents — optimize SKILL.md files using DSPy + GEPA"
+requires-python = ">=3.10"
+license = {text = "CC-BY-NC-4.0 AND MIT"}
+authors = [
+    {name = "LENS Platform"},
+]
+keywords = ["llm", "optimization", "evolution", "dspy", "gepa", "lens", "agent"]
+
+dependencies = [
+    "dspy>=3.0.0",
+    "anthropic>=0.40.0",
+    "pyyaml>=6.0",
+    "click>=8.0",
+    "rich>=13.0",
+    "psycopg2-binary>=2.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+]
+
+[project.scripts]
+lens-evolve = "evolution.skills.evolve_skill:main"
+
+[tool.setuptools.packages.find]
+where = [".."]
+include = ["evolution*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

@@ -1,0 +1,1135 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Trusted Publisher Registry ─────────────────────────────────────────────
+
+model TrustedPublisher {
+  id               String          @id @default(cuid())
+  tenantDid        String          @unique
+  name             String
+  publicKeyPem     String          @db.Text
+  status           PublisherStatus @default(ACTIVE)
+  // Empty array = trusted for all event types; non-empty = allowlist
+  trustedScopes    String[]        @default([])
+  registeredAt     DateTime        @default(now())
+  lastPublishedAt  DateTime?
+  publicationCount Int             @default(0)
+
+  publications     PublicationEventLog[]
+
+  @@map("trusted_publishers")
+}
+
+enum PublisherStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+// ── Auth ───────────────────────────────────────────────────────────────────
+
+model PublicAccount {
+  id                   String    @id @default(cuid())
+  email                String    @unique
+  passwordHash         String
+  emailVerified        Boolean   @default(false)
+  emailVerifyToken     String?
+  emailVerifyExpiry    DateTime?
+  passwordResetToken   String?
+  passwordResetExpiry  DateTime?
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+  lastLoginAt          DateTime?
+  linkedinSub          String?   @unique
+
+  profile   PublicProfile?
+  sessions  PublicSession[]
+
+  @@map("public_accounts")
+}
+
+model PublicSession {
+  id        String   @id @default(cuid())
+  accountId String
+  token     String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  account   PublicAccount @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId])
+  @@map("public_sessions")
+}
+
+// ── Core Identity ──────────────────────────────────────────────────────────
+
+model PublicProfile {
+  id          String      @id @default(cuid())
+  handle      String      @unique
+  type        ProfileType
+  displayName String
+  tagline     String?
+  avatarUrl   String?
+  bannerUrl   String?
+  did         String?     @unique
+  isPublished Boolean     @default(false)
+  isSuspended Boolean     @default(false)
+  isClaimed   Boolean     @default(false)
+
+  // Denormalized FTS input — updated on every publish/edit
+  searchText    String?                   @db.Text
+  // Materialized tsvector maintained by DB trigger; queried via GIN index
+  search_vector Unsupported("tsvector")?
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  // Auth link — null for LENS-published profiles until claimed by owner
+  accountId   String?     @unique
+  account     PublicAccount? @relation(fields: [accountId], references: [id])
+
+  // Type-specific extensions
+  humanProfile    HumanProfile?
+  personaProfile  PersonaProfile?
+
+  // Profile body
+  sections            ProfileSection[]
+  trustBadges         TrustBadge[]
+  verificationAnchors VerificationAnchor[]
+  contentItems        ContentItem[]
+  analytics           AnalyticsSnapshot[]
+  tombstone           ProfileTombstone?
+  linkedInImports     LinkedInArchiveImport[]
+  linkedInItems       LinkedInArchiveItem[]
+  linkedInRuns        LinkedInAssessmentRun[]
+  linkedInEvents      LinkedInArchiveEvent[]
+
+  // Social graph
+  outgoingRelations   Relationship[] @relation("RelFrom")
+  incomingRelations   Relationship[] @relation("RelTo")
+
+  // Notifications
+  sentNotifications     Notification[] @relation("NotifSource")
+  receivedNotifications Notification[] @relation("NotifRecipient")
+
+  // Messaging
+  messageParticipants MessageThreadParticipant[]
+  sentMessages        Message[]
+
+  // Canonical federation graph
+  subjectClaims         ProfessionalClaim[] @relation("ClaimSubject")
+  assertedClaims        ProfessionalClaim[] @relation("ClaimAsserter")
+  evidenceObjects       EvidenceObject[]    @relation("EvidenceOwner")
+  issuedAttestations    ClaimAttestation[]  @relation("AttestationIssuer")
+  disclosurePolicies    DisclosurePolicy[]
+  ownedConsentGrants    ConsentGrant[]      @relation("ConsentOwner")
+  receivedConsentGrants ConsentGrant[]      @relation("ConsentGrantee")
+  professionalViews     ProfessionalView[]
+
+  @@index([type, isPublished])
+  @@index([handle])
+  @@map("public_profiles")
+  linkedInResponses   LinkedInResponse[]
+  audienceSetting     AudienceSetting?
+  careerReports       CareerReport[]
+}
+
+enum ProfileType {
+  HUMAN
+  PERSONA
+  COMPANY
+  BRAND
+  PROJECT
+  PRODUCT
+  SERVICE
+  PROGRAM
+  SHOWCASE
+  NEWSLETTER
+  EVENT
+  JOB
+}
+
+// ── Human Profile ──────────────────────────────────────────────────────────
+
+model HumanProfile {
+  id         String  @id @default(cuid())
+  profileId  String  @unique
+
+  firstName  String
+  lastName   String
+  pronouns   String?
+  headline   String? @db.Text
+  summary    String? @db.Text
+  location   String?
+  country    String?
+  industry   String?
+
+  openToWork      Boolean @default(false)
+  openToHire      Boolean @default(false)
+  openToServices  Boolean @default(false)
+  openToProjects  Boolean @default(false)
+
+  publicEmail String?
+  websiteUrl  String?
+
+  profile     PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("human_profiles")
+}
+
+// ── Persona Profile ────────────────────────────────────────────────────────
+
+model PersonaProfile {
+  id                  String      @id @default(cuid())
+  profileId           String      @unique
+
+  roleTitle           String
+  rolePurpose         String      @db.Text
+  capabilitySummary   String?     @db.Text
+  agentClass          String
+  agentVersion        String?
+
+  autonomyLevel       AutonomyLevel
+  riskClassification  RiskClass
+
+  trustScore          Float?
+  certificationStatus CertStatus  @default(UNCERTIFIED)
+  auditStatus         AuditStatus @default(NOT_AUDITED)
+  governanceSummary   String?     @db.Text
+
+  ownerOrgHandle      String?
+  supervisorHandle    String?
+
+  profile             PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("persona_profiles")
+}
+
+enum AutonomyLevel {
+  SUPERVISED
+  SEMI_AUTONOMOUS
+  AUTONOMOUS
+}
+
+enum RiskClass {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum CertStatus {
+  UNCERTIFIED
+  IN_REVIEW
+  CERTIFIED
+  REVOKED
+}
+
+enum AuditStatus {
+  NOT_AUDITED
+  IN_PROGRESS
+  PASSED
+  FAILED
+}
+
+// ── Profile Sections ───────────────────────────────────────────────────────
+
+model ProfileSection {
+  id           String            @id @default(cuid())
+  profileId    String
+  sectionType  SectionType
+  displayOrder Int               @default(0)
+  visibility   SectionVisibility @default(PUBLIC)
+  isVisible    Boolean           @default(true)
+  data         Json
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  profile      PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, sectionType])
+  @@index([profileId, displayOrder])
+  @@map("profile_sections")
+}
+
+enum SectionType {
+  // Universal
+  ABOUT
+  SERVICES
+  FEATURED
+  ACTIVITY_SUMMARY
+  // Human-only
+  EXPERIENCE
+  EDUCATION
+  SKILLS
+  IT_SKILLS
+  PROJECTS
+  PUBLICATIONS
+  PRESENTATIONS
+  PATENTS
+  RECOMMENDATIONS
+  VOLUNTEERING
+  HONORS
+  LANGUAGES
+  WORK_SAMPLES
+  ONLINE_PROFILES
+  INTERESTS
+  CERTIFICATIONS
+  // Persona-only
+  CAPABILITIES
+  GOVERNANCE_SUMMARY
+  AUTONOMY_BOUNDARY
+  TRUST_METRICS
+  AUDIT_HISTORY
+}
+
+enum SectionVisibility {
+  PUBLIC
+  CONNECTIONS_ONLY
+  OWNER_ONLY
+}
+
+// ── Canonical Federation Graph ────────────────────────────────────────────
+
+model ProfessionalClaim {
+  id                 String                @id @default(cuid())
+  subjectId          String
+  assertedById       String
+  type               ProfessionalClaimType
+  title              String
+  summary            String?               @db.Text
+  value              Json
+  status             ClaimStatus           @default(DRAFT)
+  sourceType         ClaimSourceType
+  validFrom          DateTime?
+  validUntil         DateTime?
+  displayOrder       Int                   @default(0)
+  disclosurePolicyId String?
+  legacyKey          String?               @unique
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+
+  subject          PublicProfile      @relation("ClaimSubject", fields: [subjectId], references: [id], onDelete: Cascade)
+  assertedBy       PublicProfile      @relation("ClaimAsserter", fields: [assertedById], references: [id], onDelete: Cascade)
+  disclosurePolicy DisclosurePolicy?  @relation(fields: [disclosurePolicyId], references: [id], onDelete: SetNull)
+  evidenceLinks    ClaimEvidence[]
+  attestations     ClaimAttestation[]
+
+  @@index([subjectId, type, status])
+  @@index([assertedById, createdAt])
+  @@index([disclosurePolicyId])
+  @@map("professional_claims")
+}
+
+enum ProfessionalClaimType {
+  IDENTITY_SUMMARY
+  EXPERIENCE
+  QUALIFICATION
+  CERTIFICATION
+  ACHIEVEMENT
+  SKILL
+  PROJECT_CONTRIBUTION
+  PRODUCT_CONTRIBUTION
+  SERVICE_OFFERING
+  PUBLICATION
+  VOLUNTEERING
+  LANGUAGE
+  INTEREST
+}
+
+enum ClaimStatus {
+  DRAFT
+  ASSERTED
+  CORROBORATED
+  VERIFIED
+  DISPUTED
+  EXPIRED
+  REVOKED
+}
+
+enum ClaimSourceType {
+  SELF
+  PERSON
+  AGENT
+  ORGANIZATION
+  DOCUMENT_IMPORT
+  FEDERATION
+}
+
+model EvidenceObject {
+  id                 String       @id @default(cuid())
+  ownerId            String
+  kind               EvidenceKind
+  title              String
+  description        String?      @db.Text
+  fileName           String?
+  mimeType           String?
+  storageKey         String?
+  sourceUrl          String?
+  checksum           String?
+  metadata           Json?
+  disclosurePolicyId String?
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  owner            PublicProfile     @relation("EvidenceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  disclosurePolicy DisclosurePolicy? @relation(fields: [disclosurePolicyId], references: [id], onDelete: SetNull)
+  claimLinks       ClaimEvidence[]
+
+  @@index([ownerId, kind])
+  @@index([checksum])
+  @@map("evidence_objects")
+}
+
+enum EvidenceKind {
+  DOCUMENT
+  CERTIFICATE
+  PRESENTATION
+  MEDIA
+  URL
+  SIGNATURE
+  HASH
+  DATASET
+  OTHER
+}
+
+model ClaimEvidence {
+  claimId    String
+  evidenceId String
+  relevance  String?
+  createdAt  DateTime @default(now())
+
+  claim    ProfessionalClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  evidence EvidenceObject    @relation(fields: [evidenceId], references: [id], onDelete: Cascade)
+
+  @@id([claimId, evidenceId])
+  @@index([evidenceId])
+  @@map("claim_evidence")
+}
+
+model ClaimAttestation {
+  id         String            @id @default(cuid())
+  claimId    String
+  issuerId   String
+  type       AttestationType
+  status     AttestationStatus @default(ACTIVE)
+  statement  String?           @db.Text
+  signature  String?           @db.Text
+  proofHash  String?
+  metadata   Json?
+  issuedAt   DateTime          @default(now())
+  validUntil DateTime?
+  revokedAt  DateTime?
+
+  claim  ProfessionalClaim @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  issuer PublicProfile     @relation("AttestationIssuer", fields: [issuerId], references: [id], onDelete: Cascade)
+
+  @@unique([claimId, issuerId, type])
+  @@index([issuerId, issuedAt])
+  @@map("claim_attestations")
+}
+
+enum AttestationType {
+  RECOMMENDATION
+  REFERENCE
+  ENDORSEMENT
+  CORROBORATION
+  VERIFICATION
+  CERTIFICATION
+  DISPUTE
+}
+
+enum AttestationStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  DISPUTED
+}
+
+model DisclosurePolicy {
+  id                 String             @id @default(cuid())
+  ownerId            String
+  name               String
+  audience           DisclosureAudience
+  purposes           String[]           @default([])
+  allowedGranteeDids String[]           @default([])
+  expiresAt          DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  owner           PublicProfile       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  claims          ProfessionalClaim[]
+  evidenceObjects EvidenceObject[]
+  views           ProfessionalView[]
+
+  @@unique([ownerId, name])
+  @@index([ownerId, audience])
+  @@map("disclosure_policies")
+}
+
+enum DisclosureAudience {
+  PUBLIC
+  NETWORK
+  APPROVED_ORGANIZATIONS
+  NAMED_RECIPIENT
+  PRIVATE
+}
+
+model ConsentGrant {
+  id         String        @id @default(cuid())
+  ownerId    String
+  granteeId  String?
+  granteeDid String?
+  purpose    String
+  scopes     Json
+  status     ConsentStatus @default(ACTIVE)
+  validFrom  DateTime      @default(now())
+  validUntil DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  owner   PublicProfile  @relation("ConsentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  grantee PublicProfile? @relation("ConsentGrantee", fields: [granteeId], references: [id], onDelete: SetNull)
+
+  @@index([ownerId, status, validUntil])
+  @@index([granteeId, status])
+  @@map("consent_grants")
+}
+
+enum ConsentStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+}
+
+model ProfessionalView {
+  id                 String               @id @default(cuid())
+  ownerId            String
+  type               ProfessionalViewType
+  slug               String
+  title              String
+  summary            String?              @db.Text
+  layout             String
+  theme              Json
+  configuration      Json
+  isDefault          Boolean              @default(false)
+  isPublished        Boolean              @default(false)
+  disclosurePolicyId String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+
+  owner            PublicProfile     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  disclosurePolicy DisclosurePolicy? @relation(fields: [disclosurePolicyId], references: [id], onDelete: SetNull)
+
+  @@unique([ownerId, slug])
+  @@index([ownerId, type, isPublished])
+  @@map("professional_views")
+}
+
+enum ProfessionalViewType {
+  PROFILE
+  CV
+  SHOWCASE
+  PORTFOLIO
+  CASE_STUDY
+}
+
+// ── Trust ──────────────────────────────────────────────────────────────────
+
+model TrustBadge {
+  id        String         @id @default(cuid())
+  profileId String
+  badgeType TrustBadgeType
+  issuedBy  String?
+  issuedAt  DateTime       @default(now())
+  expiresAt DateTime?
+  revokedAt DateTime?
+  metadata  Json?
+
+  profile   PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, badgeType])
+  @@map("trust_badges")
+}
+
+enum TrustBadgeType {
+  SELF_DECLARED
+  EMAIL_VERIFIED
+  DOMAIN_VERIFIED
+  ORG_VERIFIED
+  LENS_VERIFIED
+  DLT_ANCHORED
+  CERTIFIED
+  SUSPENDED
+}
+
+model VerificationAnchor {
+  id              String          @id @default(cuid())
+  profileId       String
+  dltHash         String          @unique
+  sourceTenantDid String
+  chainId         String?
+  blockNumber     Int?
+  trustTier       TrustBadgeType
+  eventType       AnchorEventType
+  anchoredAt      DateTime
+  supersededById  String?
+
+  profile         PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, anchoredAt])
+  @@index([dltHash])
+  @@map("verification_anchors")
+}
+
+enum AnchorEventType {
+  INITIAL
+  UPDATE
+  RENEWAL
+  REVOCATION
+}
+
+// ── Relationship Graph ─────────────────────────────────────────────────────
+
+model Relationship {
+  id          String             @id @default(cuid())
+  fromId      String
+  toId        String
+  type        RelationshipType
+  status      RelationshipStatus @default(ACTIVE)
+  role        String?
+  note        String?            @db.Text
+  initiatedAt DateTime           @default(now())
+  acceptedAt  DateTime?
+  endedAt     DateTime?
+
+  from        PublicProfile @relation("RelFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to          PublicProfile @relation("RelTo",   fields: [toId],   references: [id], onDelete: Cascade)
+
+  @@unique([fromId, toId, type])
+  @@index([fromId, type, status])
+  @@index([toId,   type, status])
+  @@map("relationships")
+}
+
+enum RelationshipType {
+  CONNECT
+  FOLLOW
+  SUBSCRIBE
+  ENDORSE
+  RECOMMEND
+  CERTIFY
+  MENTION
+  OWN
+  COLLABORATE
+  DELEGATE
+  BLOCK
+}
+
+enum RelationshipStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  WITHDRAWN
+  ENDED
+}
+
+// ── Messaging ──────────────────────────────────────────────────────────────
+
+model MessageThread {
+  id            String    @id @default(cuid())
+  subject       String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastMessageAt DateTime?
+
+  participants MessageThreadParticipant[]
+  messages     Message[]
+
+  @@index([lastMessageAt])
+  @@map("message_threads")
+}
+
+model MessageThreadParticipant {
+  id          String    @id @default(cuid())
+  threadId    String
+  profileId   String
+  joinedAt    DateTime  @default(now())
+  lastReadAt  DateTime?
+  mutedAt     DateTime?
+  archivedAt  DateTime?
+  deletedAt   DateTime?
+
+  thread      MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  profile     PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([threadId, profileId])
+  @@index([profileId, archivedAt, deletedAt])
+  @@map("message_thread_participants")
+}
+
+model Message {
+  id          String        @id @default(cuid())
+  threadId    String
+  senderId    String
+  body        String        @db.Text
+  status      MessageStatus @default(SENT)
+  createdAt   DateTime      @default(now())
+  editedAt    DateTime?
+  deletedAt   DateTime?
+
+  thread      MessageThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender      PublicProfile @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("messages")
+}
+
+enum MessageStatus {
+  SENT
+  DELETED
+}
+
+// ── Content ────────────────────────────────────────────────────────────────
+
+model ContentItem {
+  id          String            @id @default(cuid())
+  authorId    String
+  authorType  ProfileType
+  type        ContentType
+  title       String?
+  body        String?           @db.Text
+  mediaUrls   String[]
+  tags        String[]
+  visibility  ContentVisibility @default(PUBLIC)
+  isEdited    Boolean           @default(false)
+  isPinned    Boolean           @default(false)
+  impressions Int               @default(0)
+  publishedAt DateTime          @default(now())
+  editedAt    DateTime?
+  deletedAt   DateTime?
+
+  author      PublicProfile @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([authorId, publishedAt])
+  @@index([visibility, publishedAt])
+  @@map("content_items")
+}
+
+enum ContentType {
+  POST
+  ARTICLE
+  DOCUMENT
+  IMAGE_GALLERY
+  VIDEO
+  NEWSLETTER_ISSUE
+  SHARE
+  JOB_POST
+  EVENT_POST
+}
+
+enum ContentVisibility {
+  PUBLIC
+  CONNECTIONS_ONLY
+  OWNER_ONLY
+}
+
+// ── Notifications ──────────────────────────────────────────────────────────
+
+model Notification {
+  id            String           @id @default(cuid())
+  recipientId   String
+  sourceActorId String?
+  type          NotificationType
+  referenceId   String?
+  referenceType String?
+  title         String
+  body          String?
+  ctaUrl        String?
+  isRead        Boolean          @default(false)
+  createdAt     DateTime         @default(now())
+  readAt        DateTime?
+
+  recipient   PublicProfile  @relation("NotifRecipient", fields: [recipientId],   references: [id], onDelete: Cascade)
+  sourceActor PublicProfile? @relation("NotifSource",    fields: [sourceActorId], references: [id], onDelete: SetNull)
+
+  @@index([recipientId, isRead, createdAt])
+  @@map("notifications")
+}
+
+enum NotificationType {
+  CONNECTION_REQUEST
+  CONNECTION_ACCEPTED
+  FOLLOW
+  ENDORSE
+  RECOMMENDATION
+  CONTENT_MENTION
+  PROFILE_VIEW
+  TRUST_BADGE_GRANTED
+  VERIFICATION_COMPLETE
+  PUBLICATION_APPROVED
+  PUBLICATION_REJECTED
+  MESSAGE_RECEIVED
+  ADMIN_ACTION
+}
+
+// ── Analytics (owner-only — never exposed via public endpoints) ────────────
+
+model AnalyticsSnapshot {
+  id                 String   @id @default(cuid())
+  profileId          String
+  windowStart        DateTime
+  windowEnd          DateTime
+  profileViews       Int      @default(0)
+  uniqueViewers      Int      @default(0)
+  searchAppearances  Int      @default(0)
+  contentImpressions Int      @default(0)
+  connectionGrowth   Int      @default(0)
+  followGrowth       Int      @default(0)
+  endorsementCount   Int      @default(0)
+  generatedAt        DateTime @default(now())
+
+  profile            PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, windowStart])
+  @@map("analytics_snapshots")
+}
+
+// ── Publication Pipeline ───────────────────────────────────────────────────
+
+model PublicationEventLog {
+  id               String               @id @default(cuid())
+  packageId        String               @unique
+  eventType        PublicationEventType
+  sourceTenantDid  String
+  subjectDid       String
+  subjectHandle    String?
+  subjectType      ProfileType
+  processingStatus ProcessingStatus     @default(PENDING)
+  failureReason    String?
+  rawPackageHash   String
+  receivedAt       DateTime             @default(now())
+  processedAt      DateTime?
+
+  publisher        TrustedPublisher @relation(fields: [sourceTenantDid], references: [tenantDid])
+
+  @@index([sourceTenantDid, receivedAt])
+  @@index([subjectDid])
+  @@map("publication_event_logs")
+}
+
+enum PublicationEventType {
+  HUMAN_PROFILE_PUBLISH
+  HUMAN_PROFILE_UPDATE
+  AGENT_PROFILE_PUBLISH
+  AGENT_PROFILE_UPDATE
+  UNPUBLISH
+  TOMBSTONE
+}
+
+enum ProcessingStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REJECTED
+}
+
+model ProfileTombstone {
+  id           String          @id @default(cuid())
+  profileId    String          @unique
+  handle       String          @unique
+  did          String?
+  tombstonedAt DateTime        @default(now())
+  reason       TombstoneReason
+  requestedBy  String
+
+  profile      PublicProfile @relation(fields: [profileId], references: [id])
+
+  @@map("profile_tombstones")
+}
+
+enum TombstoneReason {
+  OWNER_REQUEST
+  TENANT_UNPUBLISH
+  ADMIN_SUSPENSION
+  POLICY_VIOLATION
+}
+
+// ── LinkedIn (operator's personal account) ─────────────────────────────────
+
+model LinkedInConnection {
+  id          String   @id
+  personUrn   String
+  name        String
+  accessToken String   @db.Text // AES-256-GCM, never plaintext
+  scopes      String
+  expiresAt   DateTime
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("linkedin_connections")
+}
+
+model LinkedInPost {
+  id              String             @id @default(cuid())
+  commentary      String             @db.Text
+  visibility      LinkedInVisibility @default(PUBLIC)
+  linkUrl         String?
+  linkTitle       String?
+  linkDescription String?            @db.Text
+  status          LinkedInPostStatus @default(DRAFT)
+  urn             String?            @unique
+  failureReason   String?            @db.Text
+  publishedAt     DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@map("linkedin_posts")
+}
+
+enum LinkedInVisibility {
+  PUBLIC
+  CONNECTIONS
+}
+
+enum LinkedInPostStatus {
+  DRAFT
+  PUBLISHING
+  PUBLISHED
+  FAILED
+  UNCONFIRMED
+  DELETED
+}
+
+model LinkedInComment {
+  id               String    @id @default(cuid())
+  targetUrn        String
+  commentId        String
+  commentUrn       String?
+  parentCommentUrn String?
+  text             String    @db.Text
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  deletedAt        DateTime?
+
+  @@index([targetUrn])
+  @@map("linkedin_comments")
+}
+
+enum LinkedInArchiveKind {
+  PROJECT
+  PUBLICATION
+  RECOMMENDATION
+  PROFILE
+  POSITION
+  EDUCATION
+  SKILL
+  POST
+  REPOST
+  ARTICLE
+  MEDIA
+  VOTE
+  COMMENT
+  REACTION
+}
+
+enum LinkedInSphere {
+  PROFESSIONAL
+  OUTSIDE_PROFESSIONAL
+}
+
+enum LinkedInRelevance {
+  RELEVANT
+  NOT_RELEVANT
+}
+
+enum LinkedInArchiveStatus {
+  ACTIVE
+  FAILED
+  DELETED
+  ERASED
+}
+
+model LinkedInArchiveImport {
+  id        String   @id @default(cuid())
+  profileId String
+  fileName  String
+  counts    Json
+  /// The kinds this archive had a file for: what it lists is LinkedIn's state for those kinds at that moment.
+  kinds     LinkedInArchiveKind[]
+  createdAt DateTime @default(now())
+
+  profile PublicProfile         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  items   LinkedInArchiveItem[]
+
+  @@index([profileId])
+  @@map("linkedin_archive_imports")
+}
+
+/// What was sent to an outside AI provider, when, and how much. The text itself is never kept here.
+model LinkedInAssessmentRun {
+  id        String   @id @default(cuid())
+  profileId String
+  provider  String
+  model     String
+  items     Int
+  createdAt DateTime @default(now())
+
+  profile PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId])
+  @@map("linkedin_assessment_runs")
+}
+
+// An erased item keeps only its fingerprint (a hash) so a later import of the
+// same archive does not bring it back.
+model LinkedInArchiveItem {
+  id            String                @id @default(cuid())
+  profileId     String
+  importId      String?
+  kind          LinkedInArchiveKind
+  fingerprint   String
+  status        LinkedInArchiveStatus @default(ACTIVE)
+  erasedVia     String?
+  urn           String?
+  targetUrn     String?
+  commentId     String?
+  url           String?               @db.Text
+  text          String?               @db.Text
+  data          Json?
+  occurredAt    DateTime?
+  failureReason String?               @db.Text
+  erasedAt      DateTime?
+  createdAt     DateTime              @default(now())
+  /// The load that first brought this item in. Never cleared, so the original load stays whole.
+  firstImportId String?
+  /// The newest archive that still listed it.
+  lastSeenImportId String?
+  lastSeenAt    DateTime?
+  /// The wording as first loaded, kept when the member edits the post so the change can be traced.
+  originalText  String?               @db.Text
+  editedAt      DateTime?
+
+  sphere         LinkedInSphere?
+  relevance      LinkedInRelevance?
+  harmScore      Int?
+  harmReason     String?            @db.Text
+  themes         String[]           @default([])
+  assessedBy     String?
+  assessedAt     DateTime?
+
+  profile PublicProfile          @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  import  LinkedInArchiveImport? @relation(fields: [importId], references: [id], onDelete: SetNull)
+
+  @@unique([profileId, fingerprint])
+  @@index([profileId, kind, status])
+  @@index([profileId, harmScore])
+  @@map("linkedin_archive_items")
+}
+
+// ── Admin ──────────────────────────────────────────────────────────────────
+
+model AdminUser {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         AdminRole @default(MODERATOR)
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+
+  @@map("admin_users")
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  MODERATOR
+  ANALYST
+}
+
+/// What changed since the original load, with no post text: which item, what happened, when.
+model LinkedInArchiveEvent {
+  id        String              @id @default(cuid())
+  profileId String
+  itemId    String?
+  kind      LinkedInArchiveKind
+  type      String
+  importId  String?
+  createdAt DateTime            @default(now())
+
+  profile PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@index([profileId, createdAt])
+  @@map("linkedin_archive_events")
+}
+
+// ── Audience intelligence ──────────────────────────────────────────────────
+
+model LinkedInResponse {
+  id               String               @id @default(cuid())
+  profileId        String
+  externalId       String
+  kind             LinkedInResponseKind
+  reactionType     String?
+  postRef          String?
+  postText         String?              @db.Text
+  postedAt         DateTime?
+  actorName        String
+  actorHeadline    String?
+  actorCompany     String?
+  actorIndustry    String?
+  actorCountry     String?
+  actorFollowers   Int?
+  actorConnections Int?
+  actorVerified    Boolean              @default(false)
+  actorPremium     Boolean              @default(false)
+  occurredAt       DateTime
+  createdAt        DateTime             @default(now())
+
+  profile          PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([profileId, externalId])
+  @@index([profileId, occurredAt])
+  @@map("linkedin_responses")
+}
+
+enum LinkedInResponseKind {
+  REACTION
+  CONNECT
+  MESSAGE
+  COMMENT
+  SHARE
+}
+
+model AudienceSetting {
+  network           Json?
+  profileId         String   @id
+  linkedinHandle    String?
+  linkedinFollowers Int?
+  updatedAt         DateTime @updatedAt
+
+  profile           PublicProfile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("audience_settings")
+}
+
+model CareerReport {
+  profileId String
+  digest    String
+  stage     Int
+  text      String @db.Text
+  createdAt DateTime @default(now())
+  profile   PublicProfile @relation(fields:[profileId],references:[id],onDelete:Cascade)
+  @@id([profileId,digest,stage])
+  @@map("career_reports")
+}

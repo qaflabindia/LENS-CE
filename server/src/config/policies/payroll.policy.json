@@ -1,0 +1,50 @@
+{
+  "policy_id": "PAYROLL_V1",
+  "policy_name": "Institutional Payroll Governance Policy",
+  "version": "1.0.0",
+  "effective_date": "2026-05-10",
+  "risk_level": "ELEVATED",
+  "governance_model": "MAKER_CHECKER_GASTI",
+  "authorities": {
+    "MAKER": {
+      "role": "DOER",
+      "scopes": ["compute_payroll", "fetch_attendance", "generate_advice"]
+    },
+    "CHECKER": {
+      "role": "REVIEWER",
+      "scopes": ["validate_governance", "check_anomalies", "release_execution"]
+    }
+  },
+  "operational_rules": [
+    {
+      "id": "RULE_001",
+      "name": "Non-Negative Salary",
+      "condition": "salary >= 0",
+      "severity": "CRITICAL"
+    },
+    {
+      "id": "RULE_002",
+      "name": "Overtime Cap",
+      "condition": "overtime_hours <= 40",
+      "severity": "HIGH"
+    },
+    {
+      "id": "RULE_003",
+      "name": "Institutional Salary Ceiling",
+      "condition": "total_pay <= 20000",
+      "severity": "HIGH"
+    },
+    {
+      "id": "RULE_004",
+      "name": "Variance Threshold",
+      "condition": "abs(current_payroll - previous_payroll) / previous_payroll <= 0.05",
+      "severity": "MEDIUM",
+      "action": "ESCALATE_TO_HUMAN"
+    }
+  ],
+  "audit_requirements": {
+    "dlt_anchoring": "MANDATORY_ALL_TRANSITIONS",
+    "merkle_linking": "ENABLED",
+    "retention_years": 7
+  }
+}

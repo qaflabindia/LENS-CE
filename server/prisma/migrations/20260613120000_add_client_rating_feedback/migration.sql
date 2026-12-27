@@ -1,0 +1,2 @@
+ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "clientRatingFeedback" TEXT;
+ALTER TABLE "tasks" ADD COLUMN IF NOT EXISTS "clientRatedAt" TIMESTAMP(3);

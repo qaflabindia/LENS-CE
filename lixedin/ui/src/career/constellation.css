@@ -1,0 +1,804 @@
+.career .cosmic {
+  --champagne: hsl(41 86% 78%);
+  --faint: rgb(202 216 255/0.15);
+  --mist: hsl(222 25% 75%);
+  color: hsl(225 45% 96%);
+  background: radial-gradient(ellipse at 25% 45%, rgb(24 26 61/0.6), transparent 62%), hsl(229 45% 6%);
+  border: 1px solid var(--faint);
+  border-radius: 24px;
+  overflow: clip;
+  container-type: inline-size;
+  box-shadow: 0 24px 70px rgb(0 0 0/0.24);
+  margin: 10px auto 24px;
+}
+.map-top,
+.map-grid,
+.map-tabs,
+.map-nav,
+.map-links,
+.atlas-base,
+.map-key,
+.atlas-tools,
+.map-caption {
+  display: flex;
+  align-items: center;
+}
+.map-top,
+.map-links,
+.atlas-base {
+  justify-content: space-between;
+  gap: 12px;
+}
+.map-top {
+  padding: 30px 3% 22px;
+  flex-wrap: wrap;
+}
+.map-caption {
+  font: 600 11px/1.5 system-ui;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: var(--champagne);
+  gap: 9px;
+}
+.cosmic h1,
+.cosmic h2 {
+  font:
+    400 clamp(34px, 4.6cqw, 60px)/1.13 Georgia,
+    serif;
+  letter-spacing: -0.04em;
+  margin: 7px 0 0;
+  color: inherit;
+}
+.cosmic h1 em {
+  background: linear-gradient(100deg, var(--champagne) 20%, hsl(171 60% 79%));
+  background-clip: text;
+  color: transparent;
+}
+.cosmic h2 {
+  font-size: clamp(25px, 2.6cqw, 36px);
+  overflow-wrap: anywhere;
+}
+.career .cosmic button {
+  background: transparent;
+  border: 1px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: inherit;
+  padding: 7px;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.career .cosmic button:hover:not(:disabled),
+.cosmic .map-row[data-lit='true'] {
+  background: rgb(162 188 255/0.08);
+  border-color: var(--faint);
+  color: white;
+}
+.cosmic button:focus-visible,
+.cosmic summary:focus-visible {
+  outline: 2px solid var(--champagne);
+}
+.cosmic button:disabled {
+  cursor: default;
+}
+.career .cosmic .map-action button {
+  background: linear-gradient(115deg, hsl(39 81% 71%), hsl(44 92% 86%));
+  color: hsl(230 40% 10%);
+  padding: 11px 20px;
+  box-shadow: 0 6px 28px rgb(255 209 129/0.12);
+}
+.map-action {
+  text-align: right;
+}
+.cosmic small,
+.cosmic p,
+.map-note,
+.map-key {
+  color: var(--mist);
+  line-height: 1.5;
+  font-size: 13px;
+}
+.cosmic small {
+  margin: 5px 0 0;
+  font-weight: 400;
+  font-size: 12px;
+}
+.map-tabs {
+  gap: 4px 10px;
+  flex-wrap: wrap;
+  padding: 10px 2%;
+  border-block: 1px solid var(--faint);
+}
+.career .cosmic .map-tabs button {
+  font-size: 13px;
+  padding: 7px 10px;
+  font-weight: 500;
+}
+.map-tabs span {
+  color: var(--mist);
+  font-size: 12px;
+}
+.career .cosmic .map-tabs button[aria-pressed='true'] {
+  border-color: rgb(251 214 146/0.38);
+  color: var(--champagne);
+  background: rgb(255 213 137/0.07);
+}
+.map-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+}
+.map-grid aside {
+  border-left: 1px solid var(--faint);
+  background: rgb(120 153 231/0.035);
+  padding: 20px 22px;
+  overflow: auto;
+  position: sticky;
+  top: var(--stage-top);
+  align-self: start;
+  max-height: calc(100dvh - var(--stage-top));
+  scrollbar-width: thin;
+  overflow-wrap: anywhere;
+}
+.map-nav {
+  gap: 4px;
+  margin-bottom: 24px;
+}
+.cosmic .map-nav select {
+  font-size: 13px;
+  color: inherit;
+  text-overflow: ellipsis;
+  border-color: var(--faint);
+  background: hsl(227 38% 12%);
+}
+.map-links {
+  border-top: 1px solid var(--faint);
+  margin: 20px 0 5px;
+  padding: 14px 0 6px;
+  font-size: 14px;
+}
+.map-links div {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+}
+.map-links svg,
+.map-nav svg,
+.atlas-tools svg {
+  width: 17px;
+  height: 17px;
+}
+.map-row {
+  border: 1px solid transparent;
+  border-radius: 12px;
+}
+.career .cosmic .map-row button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 20px 1fr 16px;
+  text-align: left;
+  gap: 10px;
+}
+.map-row small {
+  margin: 1px 0;
+}
+.cosmic summary,
+.cosmic a {
+  font-size: 13px;
+  color: var(--champagne);
+  cursor: pointer;
+}
+.map-row details {
+  margin: -4px 0 9px 38px;
+}
+.map-row blockquote {
+  font-size: 13px;
+  border-left: 1px solid var(--champagne);
+  padding-left: 10px;
+  margin: 10px 0;
+}
+.map-note {
+  padding: 15px 3%;
+  border-top: 1px solid var(--faint);
+  font-size: 12px;
+}
+.atlas-base {
+  padding: 12px 4%;
+  flex-wrap: wrap;
+}
+.map-key {
+  gap: 16px;
+  font-size: 12px;
+}
+.atlas-tools {
+  border: 1px solid var(--faint);
+  border-radius: 12px;
+  padding: 2px;
+}
+.strategy-drawer > summary {
+  font:
+    400 25px Georgia,
+    serif;
+  cursor: pointer;
+  padding: 16px 0;
+}
+@container (max-width:930px) {
+  .map-grid {
+    grid-template-columns: 1fr;
+  }
+  .map-grid aside {
+    border-left: none;
+    border-top: 1px solid var(--faint);
+    max-height: none;
+  }
+}
+@container (max-width:540px) {
+  .map-top {
+    padding: 20px 16px 14px;
+  }
+  .map-action {
+    text-align: left;
+  }
+  .map-tabs {
+    gap: 0;
+  }
+  .career .cosmic .map-tabs button {
+    font-size: 12px;
+    padding: 6px;
+  }
+  .atlas-base {
+    justify-content: center;
+    padding: 16px 4%;
+  }
+  .map-grid aside {
+    padding: 18px 14px;
+  }
+}
+.top-tools,
+.window-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.window-tools {
+  gap: 3px;
+}
+.career .cosmic .window-tools button {
+  border-color: var(--faint);
+  font-size: 13px;
+  height: 39px;
+  padding: 8px 11px;
+}
+.map-frame:fullscreen,
+.map-frame.expanded {
+  background: hsl(229 45% 6%);
+  overflow: auto;
+}
+.map-frame.expanded {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) .cosmic {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) .map-grid {
+  flex: 1;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) .map-top {
+  padding: 16px 2%;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) h1 {
+  font-size: clamp(32px, 3.1vw, 55px);
+}
+.atlas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.firmament {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+  user-select: none;
+  touch-action: pan-y;
+  cursor: grab;
+  background: hsl(232 61% 4%);
+}
+.firmament:active {
+  cursor: grabbing;
+}
+.firmament[data-pointing='true'] {
+  cursor: col-resize;
+}
+.firmament canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.career .cosmic .firmament button.nova,
+.career .cosmic .firmament button.nova:hover:not(:disabled) {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: none;
+  transition: border-color 0.2s;
+}
+.career .cosmic .firmament button.nova[aria-pressed='true'],
+.career .cosmic .firmament button.nova:focus-visible,
+.career .cosmic .firmament button.nova:hover:not(:disabled) {
+  border-color: rgb(210 228 255/0.75);
+}
+.sky-label,
+.sky-tooltip {
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.sky-label {
+  z-index: 5001;
+  opacity: 0;
+  font: 500 12px/1.1 system-ui;
+  white-space: nowrap;
+  color: hsl(222 64% 92%);
+  text-shadow:
+    0 0 3px black,
+    0 1px 4px black,
+    0 1px 8px black;
+  transition: opacity 0.25s;
+}
+.sky-label[data-kind='POSITION'] {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.flight-track {
+  position: absolute;
+  z-index: 5003;
+  left: 6%;
+  right: 6%;
+  bottom: 22px;
+  height: 2px;
+  background: rgb(190 214 255/0.16);
+  pointer-events: none;
+}
+.flight-track i {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  transform: scaleX(var(--progress, 0));
+  background: linear-gradient(90deg, transparent, hsl(214 100% 80%));
+}
+.flight-track span {
+  position: absolute;
+  right: 0;
+  bottom: 9px;
+  font: 600 11px/1.5 system-ui;
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: hsl(214 100% 90%);
+}
+.sky-fallback {
+  position: absolute;
+  top: 40%;
+  width: 100%;
+  text-align: center;
+}
+.sky-tooltip {
+  z-index: 5004;
+  background: rgb(6 13 32/0.95);
+  padding: 12px 15px;
+  width: max-content;
+  max-width: 250px;
+  border: 1px solid var(--faint);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.sky-tooltip small {
+  display: block;
+}
+.sky-tooltip span {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+.atlas-base {
+  padding: 10px 2%;
+  border-top: 1px solid var(--faint);
+}
+.map-key {
+  flex-wrap: wrap;
+}
+.map-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.map-key b {
+  font-weight: 400;
+  color: var(--mist);
+}
+.map-key span[data-body]:before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, white, currentColor 45%, rgb(8 12 30) 110%);
+}
+.map-key span[data-body='POSITION']:before {
+  box-shadow:
+    0 0 0 1px rgb(8 12 30),
+    0 0 0 2px currentColor;
+}
+.map-key span[data-body='EDUCATION']:before {
+  background: radial-gradient(circle, white, currentColor 70%);
+  box-shadow: 0 0 8px 2px currentColor;
+}
+.map-key span[data-body='SKILL']:before {
+  background: currentColor;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  width: 12px;
+  height: 12px;
+}
+.map-key span[data-body='PUBLICATION']:before {
+  width: 16px;
+  height: 5px;
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.map-key span[data-line]:before {
+  content: '';
+  width: 21px;
+  border-top: 1px solid hsl(214 100% 81%);
+}
+.map-key span[data-line='text']:before {
+  border-color: hsl(220 70% 72%);
+}
+.map-key span[data-line='ai']:before {
+  border-top: 1px dashed hsl(289 100% 82%);
+}
+.atlas-tools {
+  gap: 2px;
+}
+.career .cosmic .atlas-tools select {
+  width: auto;
+  margin: 0;
+  padding: 5px 8px;
+  font-size: 13px;
+  color: inherit;
+  border: 1px solid var(--faint);
+  border-radius: 8px;
+  background: hsl(227 38% 12%);
+}
+.atlas-play {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.career .cosmic .atlas-play > button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-color: rgb(140 190 255/0.4);
+  border-radius: 12px;
+}
+.star-search {
+  position: relative;
+  width: 170px;
+}
+.star-search > svg {
+  position: absolute;
+  top: 11px;
+  left: 11px;
+  color: var(--mist);
+}
+.career .star-search input:not([type='range'], [type='checkbox']) {
+  padding: 7px 9px 7px 34px;
+  color: white;
+}
+.star-results {
+  position: absolute;
+  bottom: 46px;
+  left: 0;
+  z-index: 10;
+  width: min(260px, 80cqw);
+  background: hsl(230 46% 10%);
+  padding: 9px;
+  max-height: 245px;
+  overflow: auto;
+  border-radius: 12px;
+  border: 1px solid var(--faint);
+}
+.career .cosmic .star-results button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font-size: 13px;
+}
+.career .cosmic .close-star {
+  color: var(--mist);
+  margin-bottom: 8px;
+}
+@container (min-width:931px) {
+  .map-grid[data-open='true'] {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 27%);
+  }
+  :is(.map-frame:fullscreen, .map-frame.expanded) aside {
+    max-height: max(410px, calc(100dvh - 220px));
+  }
+}
+@container (max-width:620px) {
+  .map-key {
+    order: 3;
+    font-size: 11px;
+    gap: 9px;
+  }
+  .star-search {
+    width: 135px;
+  }
+}
+.career .cosmic {
+  --stage-top: 64px;
+}
+.career :is(.map-frame:fullscreen, .map-frame.expanded) .cosmic {
+  --stage-top: 0px;
+}
+.stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: max(540px, calc(100dvh - var(--stage-top)));
+}
+.year-tick {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5000;
+  pointer-events: none;
+  font: 600 11px/1 system-ui;
+  letter-spacing: 0.12em;
+  color: hsl(219 80% 82% / 0.8);
+  text-shadow: 0 1px 4px black;
+  white-space: nowrap;
+}
+.map-key span[data-body='GEM']:before {
+  border-radius: 0;
+  clip-path: polygon(20% 0, 80% 0, 100% 40%, 50% 100%, 0 40%);
+  width: 12px;
+  height: 11px;
+}
+.map-key span[data-line='study']:before {
+  border-color: hsl(36 100% 70%);
+}
+.map-key span[data-line='related']:before {
+  border-color: hsl(224 60% 66% / 0.6);
+}
+.atlas-tools button[aria-pressed] {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.hierarchy {
+  position: absolute;
+  inset: 12px;
+  z-index: 9500;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 14px 18px;
+  background: rgb(6 13 32/0.96);
+  border: 1px solid var(--faint);
+  border-radius: 16px;
+  cursor: auto;
+  user-select: text;
+  font-size: 13px;
+}
+.hierarchy table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.hierarchy th,
+.hierarchy td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 10px 8px 0;
+  border-top: 1px solid var(--faint);
+}
+.hierarchy td:first-child {
+  white-space: nowrap;
+}
+.hierarchy small {
+  display: block;
+  margin: 0 0 4px;
+}
+.career .cosmic .hierarchy button {
+  font-size: 13px;
+  padding: 2px 6px;
+  text-align: left;
+}
+.career .cosmic .hierarchy button[data-inferred='true'] {
+  font-style: italic;
+  color: var(--mist);
+}
+.edge-tag {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 5001;
+  opacity: 0;
+  pointer-events: none;
+  padding: 2px 7px;
+  font: 600 10px/1.3 system-ui;
+  white-space: nowrap;
+  color: hsl(214 100% 92%);
+  background: rgb(8 18 44/0.72);
+  border: 1px solid rgb(160 196 255/0.3);
+  border-radius: 8px;
+}
+.sky-tooltip small b {
+  color: hsl(202 100% 82%);
+}
+.forecast {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.forecast label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.forecast input[type='range'] {
+  width: 160px;
+}
+.forecast small {
+  margin: 0;
+}
+.forecast a {
+  padding: 3px 9px;
+  border: 1px solid var(--faint);
+  border-radius: 12px;
+  color: hsl(38 100% 78%);
+}
+.sky-label[data-predicted='true'] {
+  font-style: italic;
+  color: hsl(214 70% 76%);
+}
+.judge button {
+  padding: 8px 14px;
+  border: 1px solid rgb(140 190 255/0.3);
+  border-radius: 12px;
+}
+.judge p[role='alert'] {
+  color: #ffb4a8;
+}
+/* Full screen: the sky takes the whole display, edge to edge; the interface floats over it or hides. */
+.career :is(.map-frame:fullscreen, .map-frame.expanded) .cosmic {
+  position: relative;
+  height: 100dvh;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) :is(.map-grid, .atlas, .stage) {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) :is(.map-head, .atlas-base) {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 6500;
+  background: rgb(4 8 22/0.78);
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) .map-head {
+  top: 0;
+  padding-right: 110px;
+}
+:is(.map-frame:fullscreen, .map-frame.expanded) .atlas-base {
+  bottom: 0;
+}
+.map-frame.bare :is(.map-head, .atlas-base, .float-tools),
+:is(.map-frame:fullscreen, .map-frame.expanded) .map-note {
+  display: none;
+}
+.float-tools {
+  position: fixed;
+  top: 12px;
+  right: 14px;
+  z-index: 7000;
+}
+.career .float-tools .window-tools {
+  display: flex;
+  gap: 6px;
+}
+.career .float-tools button {
+  padding: 9px;
+  border: 1px solid rgb(140 190 255/0.3);
+  border-radius: 12px;
+  background: rgb(4 8 22/0.6);
+  color: hsl(225 45% 96%);
+}
+.career .cosmic .sky-scroll {
+  order: -1;
+  flex-basis: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  height: 14px;
+  appearance: none;
+  background: rgb(160 190 255/0.14);
+  border: 0;
+  border-radius: 8px;
+  cursor: ew-resize;
+}
+.sky-scroll::-webkit-slider-thumb {
+  appearance: none;
+  width: 140px;
+  height: 14px;
+  border-radius: 8px;
+  background: rgb(176 204 255/0.6);
+}
+.sky-scroll::-moz-range-thumb {
+  width: 140px;
+  height: 14px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(176 204 255/0.6);
+}
+.career .cosmic .sky-lift {
+  position: absolute;
+  z-index: 5004;
+  top: 12px;
+  bottom: 12px;
+  right: 6px;
+  width: 14px;
+  margin: 0;
+  padding: 0;
+  appearance: none;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  background: rgb(160 190 255/0.14);
+  border: 0;
+  border-radius: 8px;
+  cursor: ns-resize;
+}
+.sky-lift::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 110px;
+  border-radius: 8px;
+  background: rgb(176 204 255/0.6);
+}
+.sky-lift::-moz-range-thumb {
+  width: 14px;
+  height: 110px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(176 204 255/0.6);
+}
+.career .map-frame.bare .cosmic .sky-lift {
+  display: none;
+}

@@ -1,0 +1,16 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "AL8QVM9R69.org.tagof.lens",
+        "paths": [
+          "/session/*",
+          "/command-center*",
+          "/reset-password*",
+          "/lixedin-sso*"
+        ]
+      }
+    ]
+  }
+}

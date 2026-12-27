@@ -1,0 +1,77 @@
+{
+  "framework": "soc2",
+  "version": "2017-TSC",
+  "metadata": {
+    "name": "SOC 2 (2017 TSC) — starter subset",
+    "authority": "AICPA",
+    "domain": "information-security"
+  },
+  "requirements": [
+    {
+      "ref": "CC1",
+      "title": "Control environment",
+      "children": [
+        { "ref": "CC1.4", "title": "Commitment to competence", "text": "The entity demonstrates a commitment to attract, develop, and retain competent individuals in alignment with objectives." }
+      ]
+    },
+    {
+      "ref": "CC3",
+      "title": "Risk assessment",
+      "children": [
+        { "ref": "CC3.2", "title": "Risk identification", "text": "The entity identifies risks to the achievement of its objectives and analyzes risks as a basis for determining how the risks should be managed." }
+      ]
+    },
+    {
+      "ref": "CC6",
+      "title": "Logical and physical access controls",
+      "children": [
+        { "ref": "CC6.2", "title": "User access provisioning", "text": "Prior to issuing system credentials, the entity registers and authorizes new internal and external users; credentials are removed when access is no longer required." },
+        { "ref": "CC6.5", "title": "Data disposal", "text": "The entity discontinues logical and physical protections over assets only after the ability to read or recover data has been diminished." },
+        { "ref": "CC6.7", "title": "Data protection in transmission and at rest", "text": "The entity restricts the transmission, movement, and removal of information and protects it during transmission, movement, and removal." }
+      ]
+    },
+    {
+      "ref": "CC7",
+      "title": "System operations",
+      "children": [
+        { "ref": "CC7.3", "title": "Security incident evaluation", "text": "The entity evaluates security events to determine whether they could or have resulted in a failure to meet objectives (security incidents) and, if so, takes actions to respond." }
+      ]
+    },
+    {
+      "ref": "CC8",
+      "title": "Change management",
+      "children": [
+        { "ref": "CC8.1", "title": "Change authorization", "text": "The entity authorizes, designs, develops, configures, documents, tests, approves, and implements changes to infrastructure, data, software, and procedures." }
+      ]
+    },
+    {
+      "ref": "A1",
+      "title": "Availability",
+      "children": [
+        { "ref": "A1.2", "title": "Recovery infrastructure", "text": "The entity authorizes, designs, develops, implements, operates, maintains, and monitors environmental protections, software, data backup processes, and recovery infrastructure." }
+      ]
+    }
+  ],
+  "controlTemplates": [
+    { "key": "access-reviews-quarterly", "name": "Quarterly user access reviews", "description": "Access to production systems is reviewed quarterly by system owners; exceptions are remediated within a defined window.", "domain": "Access" },
+    { "key": "mfa-production", "name": "MFA enforced on all production systems", "description": "Multi-factor authentication is required for all workforce access to production systems and the identity provider.", "domain": "Access" },
+    { "key": "encryption-at-rest", "name": "Encryption at rest for customer data", "description": "All production datastores containing customer data are encrypted at rest using managed keys.", "domain": "Data protection" },
+    { "key": "security-awareness-training", "name": "Security awareness training (hire + annual)", "description": "All workforce members complete security awareness training at hire and annually thereafter.", "domain": "People" },
+    { "key": "incident-response-tested", "name": "Incident response plan tested annually", "description": "The incident response plan is exercised at least annually; lessons learned are folded back into the plan.", "domain": "Security ops" },
+    { "key": "change-approvals", "name": "Change approvals for production releases", "description": "Production changes require peer review and approval; emergency changes are reviewed retroactively.", "domain": "Change mgmt" },
+    { "key": "backup-restore-tested", "name": "Backup and restore tested quarterly", "description": "Backups run continuously; a restore is tested each quarter and the result logged.", "domain": "Resilience" },
+    { "key": "data-retention-disposal", "name": "Data retention and secure disposal", "description": "Retention schedules are defined per data class; data is disposed of securely at end of life.", "domain": "Data protection" },
+    { "key": "annual-risk-assessment", "name": "Annual risk assessment", "description": "A formal risk assessment is performed annually; treatment plans are tracked to closure.", "domain": "Governance" }
+  ],
+  "suggestedMappings": [
+    { "requirement": "CC1.4", "controlTemplate": "security-awareness-training", "strength": "FULL" },
+    { "requirement": "CC3.2", "controlTemplate": "annual-risk-assessment", "strength": "FULL" },
+    { "requirement": "CC6.2", "controlTemplate": "access-reviews-quarterly", "strength": "FULL" },
+    { "requirement": "CC6.2", "controlTemplate": "mfa-production", "strength": "PARTIAL" },
+    { "requirement": "CC6.5", "controlTemplate": "data-retention-disposal", "strength": "FULL" },
+    { "requirement": "CC6.7", "controlTemplate": "encryption-at-rest", "strength": "FULL" },
+    { "requirement": "CC7.3", "controlTemplate": "incident-response-tested", "strength": "FULL" },
+    { "requirement": "CC8.1", "controlTemplate": "change-approvals", "strength": "FULL" },
+    { "requirement": "A1.2", "controlTemplate": "backup-restore-tested", "strength": "FULL" }
+  ]
+}

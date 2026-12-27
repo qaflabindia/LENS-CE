@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LENS — Documentation</title>
+  <style>
+    :root {
+      --bg:        #030612;
+      --surface:   #0a1020;
+      --border:    rgba(255,255,255,0.07);
+      --primary:   #00e1ff;
+      --primary2:  #7c3aed;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --code-bg:   #0d1526;
+      --sidebar-w: 260px;
+      --header-h:  60px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+    }
+
+    /* ── Header ── */
+    header {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      height: var(--header-h);
+      background: rgba(3,6,18,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; padding: 0 28px;
+      gap: 16px;
+    }
+    .logo { font-size: 18px; font-weight: 900; letter-spacing: 0.18em; text-transform: uppercase; }
+    .logo span { color: var(--primary); }
+    .badge {
+      font-size: 9px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase;
+      padding: 3px 8px; border-radius: 6px;
+      background: rgba(0,225,255,0.1); color: var(--primary);
+      border: 1px solid rgba(0,225,255,0.2);
+    }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+    .header-right span { font-size: 11px; color: var(--muted); }
+
+    /* ── Sidebar ── */
+    nav {
+      position: fixed; top: var(--header-h); left: 0; bottom: 0; width: var(--sidebar-w);
+      background: var(--surface); border-right: 1px solid var(--border);
+      overflow-y: auto; padding: 24px 0;
+    }
+    nav .section-label {
+      font-size: 9px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase;
+      color: var(--muted); padding: 0 20px; margin: 20px 0 6px;
+    }
+    nav a {
+      display: block; padding: 8px 20px; font-size: 13px; color: #94a3b8;
+      text-decoration: none; border-left: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    nav a:hover, nav a.active {
+      color: var(--primary); border-left-color: var(--primary);
+      background: rgba(0,225,255,0.05);
+    }
+
+    /* ── Main content ── */
+    main {
+      margin-left: var(--sidebar-w);
+      padding-top: var(--header-h);
+      min-height: 100vh;
+    }
+    .content { max-width: 860px; padding: 52px 48px 120px; }
+
+    /* ── Section headers ── */
+    .section { margin-bottom: 80px; }
+    .section-eyebrow {
+      font-size: 9px; font-weight: 800; letter-spacing: 0.26em; text-transform: uppercase;
+      color: var(--primary); margin-bottom: 10px;
+    }
+    h1 { font-size: 38px; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 16px; }
+    h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin: 40px 0 14px; }
+    h3 { font-size: 16px; font-weight: 700; letter-spacing: -0.01em; margin: 28px 0 10px; color: #cbd5e1; }
+    h4 { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 20px 0 8px; }
+
+    p { margin-bottom: 14px; font-size: 14px; color: #cbd5e1; }
+    a { color: var(--primary); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* ── Code ── */
+    pre, code {
+      font-family: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
+    }
+    code {
+      font-size: 12.5px; background: rgba(0,225,255,0.08);
+      color: var(--primary); padding: 1px 6px; border-radius: 4px;
+    }
+    pre {
+      background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 18px 22px; overflow-x: auto;
+      font-size: 12.5px; line-height: 1.65; margin: 16px 0;
+    }
+    pre code { background: none; color: #e2e8f0; padding: 0; }
+    .comment { color: #475569; }
+    .keyword { color: #818cf8; }
+    .string  { color: #34d399; }
+
+    /* ── Cards / callouts ── */
+    .callout {
+      border-radius: 10px; padding: 16px 20px; margin: 20px 0;
+      font-size: 13px; line-height: 1.6;
+    }
+    .callout.info  { background: rgba(0,225,255,0.06); border: 1px solid rgba(0,225,255,0.18); }
+    .callout.warn  { background: rgba(245,158,11,0.07); border: 1px solid rgba(245,158,11,0.22); color: #fbbf24; }
+    .callout.tip   { background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.18); color: #6ee7b7; }
+    .callout.label { font-size: 9px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 6px; }
+
+    /* ── Table ── */
+    table { width: 100%; border-collapse: collapse; margin: 20px 0; font-size: 13px; }
+    th { font-size: 9px; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); padding: 8px 12px; border-bottom: 1px solid var(--border); text-align: left; }
+    td { padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.04); color: #cbd5e1; vertical-align: top; }
+    tr:last-child td { border-bottom: none; }
+    td code { font-size: 11.5px; }
+
+    /* ── Lists ── */
+    ul, ol { padding-left: 20px; margin-bottom: 14px; font-size: 14px; color: #cbd5e1; }
+    li { margin-bottom: 6px; }
+    li code { font-size: 12px; }
+
+    /* ── Divider ── */
+    hr { border: none; border-top: 1px solid var(--border); margin: 48px 0; }
+
+    /* ── Tags ── */
+    .tag {
+      display: inline-block; font-size: 9px; font-weight: 800; letter-spacing: 0.18em;
+      text-transform: uppercase; padding: 3px 8px; border-radius: 6px; margin: 2px;
+    }
+    .tag.green  { background: rgba(52,211,153,0.1); color: #6ee7b7; border: 1px solid rgba(52,211,153,0.2); }
+    .tag.blue   { background: rgba(0,225,255,0.1); color: var(--primary); border: 1px solid rgba(0,225,255,0.2); }
+    .tag.purple { background: rgba(124,58,237,0.1); color: #a78bfa; border: 1px solid rgba(124,58,237,0.2); }
+    .tag.amber  { background: rgba(245,158,11,0.1); color: #fbbf24; border: 1px solid rgba(245,158,11,0.2); }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<header>
+  <div class="logo">LENS<span>.</span></div>
+  <div class="badge">Docs</div>
+  <div class="header-right">
+    <span>Gigkri Technology Pvt Limited · CC BY-NC 4.0</span>
+  </div>
+</header>
+
+<!-- Sidebar -->
+<nav>
+  <div class="section-label">Overview</div>
+  <a href="#getting-started">Getting Started</a>
+  <a href="#architecture">System Design</a>
+
+  <div class="section-label">Setup</div>
+  <a href="#install">Installation</a>
+  <a href="#local-dev">Local Development</a>
+  <a href="#gcp">GCP Deployment</a>
+
+  <div class="section-label">Specifications</div>
+  <a href="#fsd">Functional Spec (FSD)</a>
+  <a href="#tsd">Technical Spec (TSD)</a>
+
+  <div class="section-label">Reference</div>
+  <a href="#style">Style Guide</a>
+  <a href="#glossary">Glossary</a>
+  <a href="#faq">FAQ</a>
+</nav>
+
+<!-- Main -->
+<main>
+<div class="content">
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="getting-started">
+  <div class="section-eyebrow">Overview</div>
+  <h1>LENS Documentation</h1>
+  <p>
+    LENS is an enterprise agentic productivity platform built by <strong>Gigkri Technology Private Limited</strong>.
+    It orchestrates human teams and AI agents within multi-tenant workspaces called <em>Hubs</em>,
+    and executes complex tasks through structured <em>Missions</em> governed by <em>Clusters</em>
+    and intelligent <em>Personas</em>.
+  </p>
+  <div class="callout info">
+    <div class="callout label">Licence</div>
+    The source code is public under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>. You may share and adapt it for
+    non-commercial purposes with attribution. Commercial use needs separate permission.
+  </div>
+
+  <h2>Key Concepts at a Glance</h2>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td><strong>Hub</strong></td><td>A tenant workspace — one per organisation. Isolated data, users, agents, and settings.</td></tr>
+    <tr><td><strong>Sovereign Admin</strong></td><td>Platform super-admin. Manages all Hubs and infrastructure settings.</td></tr>
+    <tr><td><strong>Cluster</strong></td><td>A team grouping inside a Hub. Replaces "Teams" in the UI.</td></tr>
+    <tr><td><strong>Mission</strong></td><td>A governed work item (task). Has sub-tasks, audit trail, assignees, reviewers.</td></tr>
+    <tr><td><strong>Persona</strong></td><td>An AI agent definition — includes model, provider, system prompt, capabilities, and skill set.</td></tr>
+    <tr><td><strong>Receiver</strong></td><td>A CLIENT-role user who tracks project milestones without executing missions.</td></tr>
+    <tr><td><strong>Skill</strong></td><td>A SKILL.md-driven, auto-discoverable prompt extension loaded into the agent context.</td></tr>
+    <tr><td><strong>Lixedin Exchange</strong></td><td>A standalone public professional network for portable PIOs and Persona Passports deployed from LENS public-safe projections.</td></tr>
+  </table>
+
+  <h2>Current Service Map</h2>
+  <table>
+    <tr><th>Service</th><th>Local URL</th><th>Role</th></tr>
+    <tr><td><strong>LENS UI</strong></td><td><code>http://localhost:5173</code></td><td>Private Hub UI for tasks, Audit Queue, Clusters, Personas, Skills Hub, Tools Hub, Workspace, and Exchange management.</td></tr>
+    <tr><td><strong>LENS API</strong></td><td><code>http://localhost:3000</code></td><td>Multi-tenant Express API, agent runtime, provider-neutral capability execution, scheduler, gateway, and Lixedin publisher.</td></tr>
+    <tr><td><strong>Lixedin UI</strong></td><td><code>http://localhost:4002</code></td><td>Public and owner-facing PIO directory, profile, relationship, network, and owner profile surface.</td></tr>
+    <tr><td><strong>Lixedin API</strong></td><td><code>http://localhost:4001</code></td><td>Standalone public Exchange API for signed ingest, public search, profiles, trust proofs, owner routes, content, relationships, and messages.</td></tr>
+  </table>
+
+  <h2>Quick Start (Cloud)</h2>
+  <ol>
+    <li>Navigate to <code>https://lens.example.com</code></li>
+    <li>Click <strong>Register</strong> → accept the Terms of Service</li>
+    <li>Click <strong>+ New Hub</strong> to initialise a 7-day trial Hub</li>
+    <li>Complete registration to activate the Hub</li>
+    <li>Enter the Hub → configure LLM providers under <em>Admin → Master Setup</em></li>
+    <li>Create Clusters, invite team members, and launch your first Mission</li>
+  </ol>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="architecture">
+  <div class="section-eyebrow">System Design</div>
+  <h1>Architecture Overview</h1>
+  <p>LENS follows a layered monorepo structure with a Node/Express API server, a React SPA client,
+     a PostgreSQL database via Prisma ORM, Redis for rate-limiting, caching, and BullMQ queues,
+     Apache Kafka for distributed supervision events, and a Hyperledger Fabric DLT layer for immutable
+     audit anchoring.</p>
+
+  <h2>Stack</h2>
+  <table>
+    <tr><th>Layer</th><th>Technology</th><th>Notes</th></tr>
+    <tr><td>Client</td><td>React 18 + Vite + Tailwind + Framer Motion + ECharts/Recharts</td><td>SPA, served by the same container in dev mode</td></tr>
+    <tr><td>API</td><td>Node 20 + Express + TypeScript</td><td>ESM modules; strict TS</td></tr>
+    <tr><td>Database</td><td>PostgreSQL 15 via Prisma ORM</td><td>Single <code>prisma</code> singleton; no raw SQL outside migrations</td></tr>
+    <tr><td>Cache / Queue</td><td>Redis (ioredis) + BullMQ</td><td>Session, rate-limit, and agent execution queue support</td></tr>
+    <tr><td>Supervision Bus</td><td>Apache Kafka 3.7 + kafkajs</td><td><code>lens.supervision.events</code> topic with in-process fallback when unconfigured</td></tr>
+    <tr><td>Auth</td><td>JWT (access + refresh) + bcryptjs</td><td>Refresh token revocation stored in Redis</td></tr>
+    <tr><td>Email OTP</td><td>MSG91 or Resend</td><td>Controlled by <code>MSG91_EMAIL_FROM</code> / <code>RESEND_API_KEY</code></td></tr>
+    <tr><td>Payments</td><td>Razorpay</td><td>INR; seat-based annual billing; HMAC-SHA256 verification</td></tr>
+    <tr><td>DLT (optional)</td><td>Hyperledger Fabric 2.x</td><td>JS chaincode; MSP-mounted certs; audit anchoring only</td></tr>
+    <tr><td>AI Providers</td><td>Anthropic, OpenAI, OpenRouter, Groq, Together, Ollama, HuggingFace, Google AI</td><td>Provider-agnostic via <code>createAgentProvider()</code></td></tr>
+  </table>
+
+  <h2>Repository Layout</h2>
+  <pre><code>LENS/
+├── client/              <span class="comment"># React SPA</span>
+│   └── src/
+│       ├── pages/       <span class="comment"># Route-level components</span>
+│       ├── components/  <span class="comment"># Shared UI</span>
+│       ├── store/       <span class="comment"># Zustand state (authStore)</span>
+│       └── lib/         <span class="comment"># api.ts, utils, socket</span>
+├── server/
+│   ├── prisma/          <span class="comment"># schema.prisma + migrations</span>
+│   └── src/
+│       ├── agents/      <span class="comment"># Agentic runtime, providers, capabilities</span>
+│       ├── controllers/ <span class="comment"># Express request handlers</span>
+│       ├── routes/      <span class="comment"># Express routers</span>
+│       ├── services/    <span class="comment"># Business logic (auth, email, razorpay…)</span>
+│       ├── middleware/  <span class="comment"># auth, errorHandler, logger</span>
+│       ├── skills/      <span class="comment"># System SKILL.md files</span>
+│       └── lib/         <span class="comment"># prisma, jwt, redis</span>
+├── fabric/              <span class="comment"># Hyperledger Fabric network (optional)</span>
+└── docs/                <span class="comment"># This file</span></code></pre>
+
+  <h2>Data Model (core)</h2>
+  <table>
+    <tr><th>Model</th><th>Key fields</th></tr>
+    <tr><td><code>Organization</code></td><td>id, name, domain, isActive, settings (JSON), subscription</td></tr>
+    <tr><td><code>User</code></td><td>id, email, role, orgId, emailVerified, phoneVerified</td></tr>
+    <tr><td><code>Team</code> (Cluster)</td><td>id, name, orgId, members</td></tr>
+    <tr><td><code>Task</code> (Mission)</td><td>id, title, status, orgId, assigneeId, reviewerId, parentId</td></tr>
+    <tr><td><code>AgentPersona</code></td><td>id, name, orgId, providerKey, model, systemPrompt, capabilities</td></tr>
+    <tr><td><code>Subscription</code></td><td>orgId, plan, paidSeats, periodEnd, razorpay IDs</td></tr>
+    <tr><td><code>SubscriptionPayment</code></td><td>orgId, subscriptionId, amountPaise, paidSeats, status</td></tr>
+  </table>
+
+  <h2>Request Flow</h2>
+  <p>Browser → Nginx (TLS termination) → Express API → Controller → Service / Prisma → PostgreSQL</p>
+  <p>Agent chat: Browser (SSE stream) → <code>workflowDesignChat</code> → <code>ToolCallLoopRunner</code> →
+     <code>LensCapabilityExecutorService</code> → Capability Handler → Tool result → stream back</p>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="install">
+  <div class="section-eyebrow">Setup</div>
+  <h1>Installation</h1>
+
+  <h2>Prerequisites</h2>
+  <table>
+    <tr><th>Tool</th><th>Minimum version</th></tr>
+    <tr><td>Node.js</td><td>20 LTS</td></tr>
+    <tr><td>npm</td><td>9+</td></tr>
+    <tr><td>Docker + Docker Compose</td><td>Docker 24 / Compose v2</td></tr>
+    <tr><td>PostgreSQL</td><td>15 (or use Docker)</td></tr>
+    <tr><td>Redis</td><td>7 (or use Docker)</td></tr>
+    <tr><td>Apache Kafka</td><td>3.7 (or use Docker)</td></tr>
+  </table>
+
+  <h2>Clone &amp; Install</h2>
+  <pre><code><span class="comment"># Clone the public repository</span>
+git clone git@github.com:gigkri/LENS.git
+cd LENS
+
+<span class="comment"># Install server deps</span>
+cd server &amp;&amp; npm ci &amp;&amp; cd ..
+
+<span class="comment"># Install client deps</span>
+cd client &amp;&amp; npm ci &amp;&amp; cd ..</code></pre>
+
+  <h2>Environment Variables</h2>
+  <p>Copy <code>server/.env.example</code> to <code>server/.env</code> and fill in each value.</p>
+  <table>
+    <tr><th>Variable</th><th>Required</th><th>Description</th></tr>
+    <tr><td><code>DATABASE_URL</code></td><td><span class="tag green">Yes</span></td><td>PostgreSQL connection string</td></tr>
+    <tr><td><code>JWT_SECRET</code></td><td><span class="tag green">Yes</span></td><td>HS256 secret (≥64 chars)</td></tr>
+    <tr><td><code>JWT_REFRESH_SECRET</code></td><td><span class="tag green">Yes</span></td><td>Separate secret for refresh tokens</td></tr>
+    <tr><td><code>REDIS_URL</code></td><td><span class="tag amber">Optional</span></td><td>Redis connection string; falls back to MemoryStore</td></tr>
+    <tr><td><code>KAFKA_BROKERS</code></td><td><span class="tag amber">Optional</span></td><td>Kafka broker list for supervision events; in-process broker mode is used when unset</td></tr>
+    <tr><td><code>RAZORPAY_KEY_ID</code></td><td><span class="tag amber">Optional</span></td><td>Razorpay live/test key ID</td></tr>
+    <tr><td><code>RAZORPAY_KEY_SECRET</code></td><td><span class="tag amber">Optional</span></td><td>Razorpay HMAC secret</td></tr>
+    <tr><td><code>MSG91_EMAIL_FROM</code></td><td><span class="tag amber">Optional</span></td><td>From address — enables MSG91 email OTP</td></tr>
+    <tr><td><code>MSG91_API_KEY</code></td><td><span class="tag amber">Optional</span></td><td>MSG91 API key</td></tr>
+    <tr><td><code>MSG91_EMAIL_TEMPLATE_ID</code></td><td><span class="tag amber">Optional</span></td><td>MSG91 transactional template ID</td></tr>
+    <tr><td><code>RESEND_API_KEY</code></td><td><span class="tag amber">Optional</span></td><td>Resend.com API key (alternative to MSG91)</td></tr>
+    <tr><td><code>CLIENT_URL</code></td><td><span class="tag green">Yes</span></td><td>Frontend origin for CORS (e.g. <code>https://lens.example.com</code>)</td></tr>
+    <tr><td><code>LENS_MAX_TENANTS</code></td><td><span class="tag amber">Optional</span></td><td>Max Hub count; <code>-1</code> = unlimited</td></tr>
+    <tr><td><code>LENS_ALLOW_SELF_SIGNUP</code></td><td><span class="tag amber">Optional</span></td><td>Set <code>true</code> to allow unauthenticated self-registration</td></tr>
+  </table>
+
+  <h3>Client env (Vite)</h3>
+  <pre><code>VITE_API_URL=http://localhost:3000
+VITE_RAZORPAY_KEY_ID=rzp_test_xxxx   <span class="comment"># public key only — no secret</span></code></pre>
+
+  <h2>Database migration</h2>
+  <pre><code>cd server
+npx prisma migrate deploy   <span class="comment"># applies all pending migrations</span>
+npx prisma generate         <span class="comment"># re-generates Prisma client</span></code></pre>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="local-dev">
+  <div class="section-eyebrow">Setup</div>
+  <h1>Local Development</h1>
+
+  <h2>Option A — Docker Compose (recommended)</h2>
+  <pre><code><span class="comment"># Starts: postgres, redis, api, client</span>
+bash scripts/ensure-lixedin-secrets.sh
+docker compose up --build</code></pre>
+  <p>Access: client at <code>http://localhost:5173</code>, API at <code>http://localhost:3000</code>.</p>
+
+  <h2>Option B — Bare metal</h2>
+  <pre><code><span class="comment"># Terminal 1 — PostgreSQL + Redis + Kafka via Docker</span>
+docker compose up postgres redis -d
+
+<span class="comment"># Terminal 2 — API server</span>
+cd server
+npm run dev
+
+<span class="comment"># Terminal 3 — Client</span>
+cd client
+npm run dev</code></pre>
+
+  <h3>Adding a database migration</h3>
+  <pre><code>cd server
+npx prisma migrate dev --name describe_change</code></pre>
+
+  <h3>Seed initial data</h3>
+  <pre><code>cd server
+npx prisma db seed</code></pre>
+
+  <div class="callout tip">
+    <div class="callout label">HMR</div>
+    Vite hot-module replacement is active in dev mode. API changes require a server restart
+    (<code>Ctrl+C</code> + <code>npm run dev</code>).
+  </div>
+
+  <h2>Running tests</h2>
+  <pre><code>cd server &amp;&amp; npm test
+cd client &amp;&amp; npm test</code></pre>
+
+  <h2>Type-checking</h2>
+  <pre><code><span class="comment"># Server (strict)</span>
+cd server &amp;&amp; npx tsc --noEmit
+
+<span class="comment"># Client</span>
+cd client &amp;&amp; npx tsc --noEmit</code></pre>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="gcp">
+  <div class="section-eyebrow">Setup</div>
+  <h1>GCP Deployment</h1>
+
+  <h2>Infrastructure</h2>
+  <table>
+    <tr><th>Resource</th><th>Value</th></tr>
+    <tr><td>GCP Project</td><td><code>&lt;your-project-id&gt;</code></td></tr>
+    <tr><td>Instance</td><td><code>lens-vm</code> (VM alias) · zone <code>asia-south1-a</code></td></tr>
+    <tr><td>Domain</td><td><code>lens.example.com</code> (client), <code>api.lens.example.com</code> (API)</td></tr>
+    <tr><td>Repo path (VM)</td><td><code>~/lens/</code></td></tr>
+    <tr><td>Stack</td><td>Docker Compose (same <code>docker-compose.yml</code>)</td></tr>
+  </table>
+
+  <h2>Deploy new changes</h2>
+  <pre><code><span class="comment"># 1. Push to main from local</span>
+git push origin main
+
+<span class="comment"># 2. SSH into the VM</span>
+gcloud compute ssh lens-vm --zone asia-south1-a --project &lt;your-project-id&gt;
+
+<span class="comment"># 3. Pull and rebuild</span>
+cd ~/lens
+git pull origin main
+docker compose build api client
+docker compose up -d --remove-orphans</code></pre>
+
+  <h2>Applying DB migrations on GCP</h2>
+  <pre><code><span class="comment"># Inside the VM after git pull</span>
+docker compose exec api npx prisma migrate deploy</code></pre>
+
+  <h2>Environment file on GCP</h2>
+  <p>The <code>.env</code> file lives at <code>~/lens/.env</code> (not committed to git).
+     Key variables that must be present on GCP:</p>
+  <pre><code>DATABASE_URL=postgresql://...
+JWT_SECRET=...
+JWT_REFRESH_SECRET=...
+CLIENT_URL=https://lens.example.com
+LENS_MAX_TENANTS=-1
+MSG91_EMAIL_FROM=noreply@lens.example.com
+MSG91_API_KEY=...
+MSG91_EMAIL_TEMPLATE_ID=...
+RAZORPAY_KEY_ID=rzp_live_...
+RAZORPAY_KEY_SECRET=...</code></pre>
+
+  <div class="callout warn">
+    <div class="callout label">Never commit .env</div>
+    The <code>.env</code> file is in <code>.gitignore</code>. Always edit it directly on the VM.
+    Use <code>docker compose restart api</code> after any env change.
+  </div>
+
+  <h2>Logs</h2>
+  <pre><code>docker compose logs -f api      <span class="comment"># API logs</span>
+docker compose logs -f client   <span class="comment"># Client/Vite logs</span>
+docker compose ps               <span class="comment"># Container health</span></code></pre>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="fsd">
+  <div class="section-eyebrow">Specifications</div>
+  <h1>Functional Specification (FSD)</h1>
+
+  <h2>1 — Authentication &amp; Identity</h2>
+  <ul>
+    <li>Self-registration with email + mobile (optional); at least one must be OTP-verified before access.</li>
+    <li>Role selection at registration: Admin, Doer, Reviewer, Receiver.</li>
+    <li>Each user belongs to exactly one Hub. Cross-Hub access is not supported.</li>
+    <li>Terms of Service (v1.0) must be read in full (scroll to bottom) and explicitly accepted before registration.</li>
+    <li>JWT access tokens (short-lived) + refresh tokens (revocable via Redis).</li>
+  </ul>
+
+  <h2>2 — Hub Management</h2>
+  <ul>
+    <li>Sovereign Admin creates and manages Hubs. Tenant Admins manage their own Hub only.</li>
+    <li>Trial Hubs: 7-day period. Auto-deactivated at 3 AM daily if no human users registered.</li>
+    <li>Seat limit: Free Tier = 10 human users. Agent-prefixed emails (<code>agent-*</code>) do not count.</li>
+    <li>Paid seats purchasable via Razorpay (₹999/seat/year). Admin panel → Subscription tab.</li>
+    <li>Subscription can be cancelled; no refund for unused period (per Terms clause 6).</li>
+  </ul>
+
+  <h2>3 — Missions (Tasks)</h2>
+  <ul>
+    <li>Create, assign, and track missions with sub-tasks and dependencies.</li>
+    <li>Statuses: <code>PENDING → IN_PROGRESS → UNDER_REVIEW → DONE → REJECTED</code>.</li>
+    <li>Reviewers must approve before a mission reaches DONE.</li>
+    <li>All state transitions are audit-logged.</li>
+    <li>Missions optionally anchored to Hyperledger Fabric for immutable record.</li>
+  </ul>
+
+  <h2>4 — Agent Personas</h2>
+  <ul>
+    <li>Admins define Personas with: name, provider, model, system prompt, enabled capabilities.</li>
+    <li>Personas can be assigned skills (SKILL.md files) to extend their capability set.</li>
+    <li>Agent-email users (<code>agent-*@hub.com</code>) are created automatically for each active Persona.</li>
+    <li>Personas can execute missions autonomously via the ToolCallLoopRunner.</li>
+  </ul>
+
+  <h2>5 — Skills</h2>
+  <ul>
+    <li>System skills live at <code>server/src/skills/{name}/SKILL.md</code>.</li>
+    <li>Agent-created skills live at <code>server/src/skills/agent-skills/{orgId}/{name}/SKILL.md</code>.</li>
+    <li>Skills are auto-discovered via frontmatter <code>description</code> field. Missing description = silent drop.</li>
+    <li>Admins can enable/disable skills per Persona from the Hub UI.</li>
+  </ul>
+
+  <h2>6 — Subscriptions &amp; Billing</h2>
+  <ul>
+    <li>Free Tier: 10 seats, no time limit.</li>
+    <li>Paid Tier: ₹999/seat/year (≈ USD 12). Processed via Razorpay; signature verified server-side.</li>
+    <li>Admin can buy seats at <em>Admin → Subscription</em>. Unauthenticated buyers can pay from the registration paywall.</li>
+    <li>Payment history retained indefinitely for audit.</li>
+  </ul>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="tsd">
+  <div class="section-eyebrow">Specifications</div>
+  <h1>Technical Specification (TSD)</h1>
+
+  <h2>LLM Provider Architecture</h2>
+  <p>LENS is provider-agnostic. All provider-specific code is isolated:</p>
+  <table>
+    <tr><th>Path</th><th>Responsibility</th></tr>
+    <tr><td><code>agents/providers/anthropic/</code></td><td>Only file allowed to import <code>@anthropic-ai/sdk</code></td></tr>
+    <tr><td><code>agents/providers/openai-compatible/</code></td><td>Only file allowed to import <code>openai</code> SDK</td></tr>
+    <tr><td><code>agents/providers/provider.factory.ts</code></td><td><code>createAgentProvider(providerKey, apiKey, settings)</code> — all other callers use this</td></tr>
+    <tr><td><code>agents/constants.ts</code></td><td>All provider keys, default models, base URLs</td></tr>
+  </table>
+
+  <h3>Tool format differences</h3>
+  <pre><code><span class="comment">// Anthropic</span>
+{ name, description, input_schema: { type: <span class="string">'object'</span>, properties, required } }
+
+<span class="comment">// OpenAI-compatible</span>
+{ type: <span class="string">'function'</span>, function: { name, description, parameters: { type: <span class="string">'object'</span>, properties, required } } }</code></pre>
+
+  <h2>Agentic Runtime</h2>
+  <table>
+    <tr><th>Component</th><th>Role</th></tr>
+    <tr><td><code>ToolCallLoopRunner</code></td><td>Background execution engine — runs the provider tool-use loop until stop signal or max iterations</td></tr>
+    <tr><td><code>LensCapabilityExecutorService</code></td><td>Pure dispatcher — routes capability calls to registered handlers; contains no logic</td></tr>
+    <tr><td><code>taskCapabilityRegistry</code></td><td>Single source of truth for all agent tool schemas</td></tr>
+    <tr><td><code>CAPABILITY_NAMES</code></td><td>All capability name constants — never use string literals</td></tr>
+  </table>
+
+  <h2>Auth Flow</h2>
+  <pre><code>POST /api/auth/register
+  → seat check (checkSeatAvailable)   <span class="comment">// throws 402 if at limit</span>
+  → domain check
+  → bcrypt hash
+  → User.create
+  → OTP sent (email + SMS in parallel, non-fatal)
+  → returns { accessToken, refreshToken }
+
+POST /api/auth/login
+  → bcrypt compare
+  → verification gate (email or phone must be verified)
+  → returns tokens</code></pre>
+
+  <h2>Razorpay Integration</h2>
+  <ol>
+    <li>Server creates Razorpay order via <code>createSeatOrder(seats, orgId)</code> → returns <code>razorpayOrderId</code></li>
+    <li>Client opens <code>checkout.js</code> with <code>order_id</code></li>
+    <li>User pays → Razorpay calls client handler with <code>razorpay_order_id</code>, <code>razorpay_payment_id</code>, <code>razorpay_signature</code></li>
+    <li>Client POSTs to <code>/api/subscriptions/verify-payment</code> (auth) or <code>/api/subscriptions/public/verify-payment</code> (unauthenticated)</li>
+    <li>Server verifies HMAC-SHA256(<code>orderId|paymentId</code>, keySecret) === received signature</li>
+    <li>Server updates <code>Subscription</code> (plan=PRO, paidSeats+=N, periodEnd=+1yr) and creates <code>SubscriptionPayment</code> in a transaction</li>
+  </ol>
+
+  <h2>Error Handling</h2>
+  <table>
+    <tr><th>Status</th><th>Meaning</th></tr>
+    <tr><td>400</td><td>Validation error — check <code>message</code></td></tr>
+    <tr><td>401</td><td>Missing or invalid JWT</td></tr>
+    <tr><td>402</td><td>Seat limit reached — response includes <code>requiresUpgrade: true</code>, <code>currentCount</code>, <code>limit</code></td></tr>
+    <tr><td>403</td><td>Forbidden — role mismatch, org inactive, self-signup disabled</td></tr>
+    <tr><td>404</td><td>Resource not found</td></tr>
+    <tr><td>429</td><td>Rate limit exceeded (only in production)</td></tr>
+    <tr><td>500</td><td>Unhandled server error — check server logs</td></tr>
+  </table>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="style">
+  <div class="section-eyebrow">Reference</div>
+  <h1>Style Guide</h1>
+
+  <h2>Vocabulary — UI Labels</h2>
+  <table>
+    <tr><th>Use</th><th>Do NOT use</th></tr>
+    <tr><td>Hub</td><td>Dashboard (when referring to the tenant workspace area)</td></tr>
+    <tr><td>Cluster</td><td>Team</td></tr>
+    <tr><td>Mission</td><td>Task (in user-facing copy)</td></tr>
+    <tr><td>Persona</td><td>Agent (in UI labels)</td></tr>
+    <tr><td>Receiver</td><td>Client (for the CLIENT role in UI)</td></tr>
+    <tr><td>Sovereign Admin</td><td>Super Admin</td></tr>
+    <tr><td>Deployed</td><td>Published / Live</td></tr>
+    <tr><td>Audit Queue</td><td>Review Queue (in labels and headings)</td></tr>
+  </table>
+
+  <h2>CSS Conventions</h2>
+  <ul>
+    <li>Use design-token classes: <code>glass-card</code>, <code>glass-input</code>, <code>btn-luxury</code></li>
+    <li>Colors via CSS variables: <code>text-primary</code>, <code>bg-primary/10</code>, <code>border-primary/30</code> — never hard-code hex</li>
+    <li>Dark background: <code>#030612</code>; code panels: <code>#0a1020</code></li>
+    <li>Buttons: <code>rounded-xl</code> (not <code>rounded-lg</code> or <code>rounded-full</code>)</li>
+    <li>Sidebar nav items: <code>font-semibold text-sm</code></li>
+    <li>Eyebrow labels: <code>text-[9px] font-black uppercase tracking-[0.22em] text-primary</code></li>
+  </ul>
+
+  <h2>TypeScript Conventions</h2>
+  <ul>
+    <li>Strict mode — no <code>any</code> except at third-party API boundaries</li>
+    <li>Route handlers return <code>void</code>, call <code>res.json()</code> exactly once</li>
+    <li>Prisma via <code>prisma</code> singleton from <code>server/src/lib/prisma.ts</code> — never instantiate <code>PrismaClient</code> directly</li>
+    <li>No comments unless the WHY is non-obvious. No multi-line docstrings.</li>
+    <li>No backwards-compat shims — delete unused code completely</li>
+  </ul>
+
+  <h2>SKILL.md Required Frontmatter</h2>
+  <pre><code><span class="comment">---</span>
+<span class="keyword">name</span>: skill-name          <span class="comment"># kebab-case, matches directory</span>
+<span class="keyword">description</span>: >            <span class="comment"># REQUIRED — triggers auto-discovery</span>
+  This skill should be used when the user asks to <span class="string">"phrase 1"</span>, <span class="string">"phrase 2"</span>.
+<span class="keyword">version</span>: 1.0.0
+<span class="comment">---</span></code></pre>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="glossary">
+  <div class="section-eyebrow">Reference</div>
+  <h1>Glossary</h1>
+  <table>
+    <tr><th>Term</th><th>Definition</th></tr>
+    <tr><td>Hub</td><td>A tenant workspace. One per organisation. Isolated data, settings, and users.</td></tr>
+    <tr><td>Cluster</td><td>A team grouping inside a Hub. Previously called "Teams" in the codebase.</td></tr>
+    <tr><td>Mission</td><td>A governed work item (task) with sub-tasks, assignments, and review gates.</td></tr>
+    <tr><td>Persona</td><td>An AI agent definition including model, provider, system prompt, and skills.</td></tr>
+    <tr><td>Receiver</td><td>A <code>CLIENT</code>-role user who observes missions without executing them.</td></tr>
+    <tr><td>Sovereign Admin</td><td>Platform-level super-admin. Has access to all Hubs.</td></tr>
+    <tr><td>Skill</td><td>A SKILL.md-based prompt extension loaded dynamically into agent context.</td></tr>
+    <tr><td>Seat</td><td>A licence entitlement for one human user in a Hub.</td></tr>
+    <tr><td>Free Tier</td><td>10 seats per Hub at no cost, indefinitely.</td></tr>
+    <tr><td>PRO Plan</td><td>Paid subscription: 10 free seats + purchased additional seats, annual.</td></tr>
+    <tr><td>Paise</td><td>Indian currency sub-unit. 100 paise = ₹1. Razorpay amounts are in paise.</td></tr>
+    <tr><td>ToolCallLoopRunner</td><td>Background engine that runs the LLM tool-use loop for agentic tasks.</td></tr>
+    <tr><td>taskCapabilityRegistry</td><td>The single source of truth for all agent tool schemas in LENS.</td></tr>
+    <tr><td>CAPABILITY_NAMES</td><td>Exported constants for capability names. Never use string literals.</td></tr>
+    <tr><td>DLT</td><td>Distributed Ledger Technology (Hyperledger Fabric). Used for immutable audit anchoring.</td></tr>
+    <tr><td>MSP</td><td>Membership Service Provider — Fabric identity/certificate management.</td></tr>
+    <tr><td>OTP</td><td>One-Time Password. Sent via MSG91 (email/SMS) or Resend for identity verification.</td></tr>
+    <tr><td>SSE</td><td>Server-Sent Events. Used for streaming agent responses to the browser.</td></tr>
+    <tr><td>HMAC-SHA256</td><td>Razorpay signature algorithm. Server verifies: <code>HMAC(orderId|paymentId, keySecret)</code>.</td></tr>
+    <tr><td>Trial Hub</td><td>A Hub in 7-day trial state. Auto-deactivated if no users register within 7 days.</td></tr>
+  </table>
+</section>
+<hr>
+
+<!-- ═══════════════════════════════════════════════════════════════ -->
+<section class="section" id="faq">
+  <div class="section-eyebrow">Reference</div>
+  <h1>FAQ</h1>
+
+  <h3>Why does my Hub registration fail with "1 Hub limit reached"?</h3>
+  <p>The default <code>LENS_MAX_TENANTS</code> env var is <code>1</code>. Set it to <code>-1</code> in <code>.env</code> to allow unlimited Hubs, then restart the API container.</p>
+
+  <h3>Why isn't email OTP being sent?</h3>
+  <p>Check that either <code>MSG91_EMAIL_FROM</code> + <code>MSG91_API_KEY</code> or <code>RESEND_API_KEY</code> is set in the server environment. OTP failures are non-fatal — the user can still register but must request verification separately.</p>
+
+  <h3>How do I add a new AI provider?</h3>
+  <p>Add the provider key, default model, and base URL to <code>agents/constants.ts</code>. Add a provider class under <code>agents/providers/</code> and register it in <code>provider.factory.ts</code>. Never import the provider SDK outside its own directory.</p>
+
+  <h3>How do I add a new agent capability (tool)?</h3>
+  <ol>
+    <li>Create a handler in <code>agents/capabilities/handlers/</code></li>
+    <li>Import it in <code>handlers/index.ts</code></li>
+    <li>Add its name to <code>CAPABILITY_NAMES</code> in <code>constants.ts</code></li>
+    <li>Register the schema in <code>taskCapabilityRegistry</code></li>
+  </ol>
+
+  <h3>Why does my Skill not appear in the agent context?</h3>
+  <p>The <code>description</code> field in the SKILL.md frontmatter is <strong>required</strong>. <code>SkillService.parseFrontmatter()</code> returns <code>null</code> and silently drops the skill if this field is missing.</p>
+
+  <h3>How does the Razorpay signature verification work?</h3>
+  <p>Server computes <code>HMAC-SHA256(razorpayOrderId + "|" + razorpayPaymentId, RAZORPAY_KEY_SECRET)</code> and compares it (constant-time) to the signature sent by the client. Any mismatch throws a 400 error.</p>
+
+  <h3>Can I run LENS without Hyperledger Fabric?</h3>
+  <p>Yes. The DLT layer is entirely optional. LENS operates fully without it. Fabric is only used for mission audit anchoring when explicitly configured.</p>
+
+  <h3>What happens when a subscription expires?</h3>
+  <p>The Hub reverts to the Free Tier seat count (10). Existing users above the limit retain their accounts but new registrations are blocked until seats are renewed.</p>
+
+  <h3>Can I use the source code?</h3>
+  <p>Yes, for non-commercial purposes and with attribution, under <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a>.
+  For commercial use, contact qaflabindia@gigkri.com.</p>
+</section>
+
+</div>
+</main>
+
+<script>
+  // Highlight active nav link on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('nav a');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        navLinks.forEach(l => l.classList.remove('active'));
+        const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+        if (active) active.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-20% 0px -60% 0px' });
+  sections.forEach(s => observer.observe(s));
+</script>
+</body>
+</html>

@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lens-agent"
+version = "0.1.0"
+description = "One-command local launcher for the LENS agentic command center"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+authors = [
+    {name = "LENS Platform"},
+]
+keywords = ["agents", "governance", "workflow", "lens", "docker", "cli"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: Free for non-commercial use",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Software Development :: User Interfaces",
+]
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/qaflabindia/LENS-CE"
+Repository = "https://github.com/qaflabindia/LENS-CE"
+Issues = "https://github.com/qaflabindia/LENS-CE/issues"
+
+[project.scripts]
+lens = "lens_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["python"]

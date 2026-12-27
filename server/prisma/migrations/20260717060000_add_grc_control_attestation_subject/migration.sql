@@ -1,0 +1,3 @@
+-- AlterEnum
+ALTER TYPE "GrcDispatchSubject" ADD VALUE 'CONTROL_ATTESTATION';
+

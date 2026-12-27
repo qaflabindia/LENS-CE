@@ -1,0 +1,8 @@
+cff-version: 1.2.0
+message: "If you use LENS in your work, please cite it."
+title: "LENS Community Edition: Agentic Command Center for Human-Agent Work"
+type: software
+authors:
+  - name: "QAF Lab India"
+repository-code: "https://github.com/qaflabindia/LENS-CE"
+license: CC-BY-NC-4.0

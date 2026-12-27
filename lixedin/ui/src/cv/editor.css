@@ -1,0 +1,52 @@
+.cv-layout {
+  display: grid;
+  grid-template-columns: minmax(305px, 1fr) minmax(0, 2.15fr);
+  gap: 18px;
+}
+.cv-rail {
+  margin: 0;
+  padding: 16px;
+  overflow: auto;
+  max-height: 85vh;
+}
+.cv-rail .career-controls {
+  gap: 4px;
+  margin-top: 0;
+}
+.cv-rail .career-controls button {
+  font-size: 13px;
+  padding: 8px;
+}
+.cv-rail details {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 10px;
+}
+.cv-preview {
+  min-width: 0;
+}
+.cv-preview .career-controls {
+  margin-top: 0;
+}
+.cv-preview iframe {
+  width: 100%;
+  height: 77vh;
+  border-radius: 16px;
+  border: 0;
+  background: white;
+}
+.cv-preview button:first-child {
+  margin-right: auto;
+}
+.cv-rail .cv-matches {
+  color: var(--primary);
+}
+@media (max-width: 900px) {
+  .cv-layout {
+    display: block;
+  }
+  .cv-rail {
+    max-height: 65vh;
+    margin-bottom: 20px;
+  }
+}

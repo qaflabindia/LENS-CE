@@ -1,0 +1,188 @@
+# Dependencies
+node_modules/
+dist/
+build/
+.next/
+out/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Environment — credentials and secrets MUST NOT be committed
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+.env.development
+*.env
+**/.env
+**/secrets.*
+**/credentials.*
+**/serviceAccountKey*.json
+**/*secret*.json
+**/*api_key*
+**/*apikey*
+server/wallet/
+server/audit_certificate_*.json
+
+# Keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cert
+id_rsa
+id_ed25519
+*.pub
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Testing
+coverage/
+.nyc_output/
+
+# Claude Code internal state — never commit
+.claude/
+
+# Local project memory — may contain machine-specific deployment notes
+memory.md
+
+# Reference / research material — not source code
+Referrence/
+Reference/
+
+# Documents, PDFs, presentations
+*.pdf
+*.PDF
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.pages
+*.numbers
+*.keynote
+
+# Images and screenshots that are not application assets
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+*.bmp
+*.tiff
+*.ico
+# Exception: keep intentional app assets (add them explicitly with git add -f)
+
+# Large / binary files
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.rar
+*.7z
+*.dmg
+*.iso
+*.exe
+*.bin
+*.dll
+*.so
+*.dylib
+
+# Temp / cache
+.cache/
+.temp/
+tmp/
+temp/
+*.tmp
+*.swp
+*.bak
+*.tsbuildinfo
+*.sqlite
+*.sqlite3
+
+# Prisma
+# server/prisma/migrations/
+
+# Misc planning docs and architecture notes at repo root
+# (keep them locally — they don't belong in source control)
+*_PLAN.md
+*_TRACKER.md
+*_ARCHITECTURE.md
+*_REVIEW.md
+*_RECONCILIATION.md
+*_SPEC*.md
+*_DESIGN*.md
+*_STRATEGY.md
+*_REQUIREMENTS.md
+*_SECURITY.md
+*_BRIEFING*.md
+*_MAP.md
+
+
+# Shared runtime data (uploads, exports, imports)
+shared/
+*_EVALUATION.md
+*_COMPLETE.md
+*_RLS.md
+*_SYSTEM.md
+ARTIFACTS_LIST.md
+TEAM_TASKS.md
+
+# Kuzu embedded graph database files
+server/data/kuzu/
+
+# License governance module — proprietary, not for public distribution
+server/src/services/license.service.ts
+server/src/controllers/license.controller.ts
+server/src/routes/license.routes.ts
+
+# Local license key generation — never commit private generators or output
+**/license-key-generator.*
+**/license-key-generator/
+**/license-keygen.*
+**/license-keygen/
+**/generate-license-key.*
+**/generated-license-keys.*
+**/license-master-key*
+**/.lens-license-master-key*
+**/encrypt-sovereign-password.*
+**/sovereign-password.env
+**/sovereign-password-key*
+**/.sovereign-password-key*
+
+# APNs / App Store Connect auth keys — always secret, never commit
+*.p8
+
+# iOS client lives in its own repo — not tracked here.
+IOS/
+
+# EAR is an unrelated project, not part of LENS — not tracked here.
+EAR/
+
+# Understand-Anything knowledge graph data
+.ua/
+
+Secret/
+server/src/skills/.usage.json
+
+# Local backups (contain secrets)
+/backup/

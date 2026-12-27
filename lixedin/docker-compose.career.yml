@@ -1,0 +1,6 @@
+services:
+  lixedin_api:
+    environment:
+      CAREER_OLLAMA_URL: http://host.docker.internal:11434
+      CAREER_OLLAMA_MODEL: gemma4:e2b
+      CAREER_RELEVANCE_URL: ${CAREER_RELEVANCE_URL:-http://host.docker.internal:3100/api/lix/public-sync/career-relevance}

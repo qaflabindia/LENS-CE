@@ -1,0 +1,1 @@
+ALTER TABLE "tasks" ADD COLUMN "agentAuthorityMode" TEXT NOT NULL DEFAULT 'DEFAULT';

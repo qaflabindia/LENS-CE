@@ -1,0 +1,1 @@
+ALTER TYPE "ExecutionCandidateKind" ADD VALUE IF NOT EXISTS 'AI_AGENT';

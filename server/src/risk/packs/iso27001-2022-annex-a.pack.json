@@ -1,0 +1,72 @@
+{
+  "framework": "iso27001",
+  "version": "2022",
+  "metadata": {
+    "name": "ISO/IEC 27001:2022 (Annex A) — starter subset",
+    "authority": "ISO/IEC",
+    "domain": "information-security"
+  },
+  "requirements": [
+    {
+      "ref": "A.5",
+      "title": "Organizational controls",
+      "children": [
+        { "ref": "A.5.1", "title": "Policies for information security", "text": "Information security policy and topic-specific policies are defined, approved by management, published, communicated to and acknowledged by relevant personnel, and reviewed at planned intervals." },
+        { "ref": "A.5.9", "title": "Inventory of information and other associated assets", "text": "An inventory of information and other associated assets, including owners, is developed and maintained." },
+        { "ref": "A.5.19", "title": "Information security in supplier relationships", "text": "Processes and procedures are defined and implemented to manage the information security risks associated with the use of supplier's products or services." },
+        { "ref": "A.5.23", "title": "Information security for use of cloud services", "text": "Processes for acquisition, use, management and exit from cloud services are established in accordance with the organization's information security requirements." },
+        { "ref": "A.5.24", "title": "Information security incident management planning and preparation", "text": "The organization plans and prepares for managing information security incidents by defining, establishing and communicating incident management processes, roles and responsibilities." }
+      ]
+    },
+    {
+      "ref": "A.6",
+      "title": "People controls",
+      "children": [
+        { "ref": "A.6.3", "title": "Information security awareness, education and training", "text": "Personnel of the organization and relevant interested parties receive appropriate information security awareness, education and training, and regular updates of policies and procedures." }
+      ]
+    },
+    {
+      "ref": "A.7",
+      "title": "Physical controls",
+      "children": [
+        { "ref": "A.7.10", "title": "Storage media", "text": "Storage media is managed through its life cycle of acquisition, use, transportation and disposal in accordance with the organization's classification scheme and handling requirements." }
+      ]
+    },
+    {
+      "ref": "A.8",
+      "title": "Technological controls",
+      "children": [
+        { "ref": "A.8.5", "title": "Secure authentication", "text": "Secure authentication technologies and procedures are implemented based on information access restrictions and the topic-specific policy on access control." },
+        { "ref": "A.8.8", "title": "Management of technical vulnerabilities", "text": "Information about technical vulnerabilities of information systems in use is obtained, the organization's exposure to such vulnerabilities is evaluated, and appropriate measures are taken." },
+        { "ref": "A.8.13", "title": "Information backup", "text": "Backup copies of information, software and systems are maintained and regularly tested in accordance with an agreed backup policy." },
+        { "ref": "A.8.24", "title": "Use of cryptography", "text": "Rules for the effective use of cryptography, including cryptographic key management, are defined and implemented." }
+      ]
+    }
+  ],
+  "controlTemplates": [
+    { "key": "security-policy-annual-review", "name": "Information security policy reviewed annually", "description": "The information security policy and topic-specific policies are reviewed and re-approved by management at least annually or upon material change.", "domain": "Governance" },
+    { "key": "asset-inventory", "name": "Information asset inventory maintained", "description": "An inventory of information and associated assets, including owners, is maintained and reviewed at planned intervals.", "domain": "Governance" },
+    { "key": "supplier-security-reviews", "name": "Supplier security reviews", "description": "Suppliers with access to organizational data or systems are assessed for information security risk prior to onboarding and periodically thereafter.", "domain": "Third-party" },
+    { "key": "cloud-service-security-review", "name": "Cloud service security review", "description": "Cloud services are evaluated against the organization's information security requirements prior to adoption and reviewed periodically thereafter.", "domain": "Third-party" },
+    { "key": "vulnerability-management", "name": "Vulnerability scanning and remediation", "description": "Systems are scanned for technical vulnerabilities on a defined cadence; findings are triaged and remediated within risk-based SLAs.", "domain": "Security ops" },
+    { "key": "incident-response-tested", "name": "Incident response plan tested annually", "description": "The incident response plan is exercised at least annually; lessons learned are folded back into the plan.", "domain": "Security ops" },
+    { "key": "security-awareness-training", "name": "Security awareness training (hire + annual)", "description": "All workforce members complete security awareness training at hire and annually thereafter.", "domain": "People" },
+    { "key": "data-retention-disposal", "name": "Data retention and secure disposal", "description": "Retention schedules are defined per data class; data is disposed of securely at end of life.", "domain": "Data protection" },
+    { "key": "mfa-production", "name": "MFA enforced on all production systems", "description": "Multi-factor authentication is required for all workforce access to production systems and the identity provider.", "domain": "Access" },
+    { "key": "backup-restore-tested", "name": "Backup and restore tested quarterly", "description": "Backups run continuously; a restore is tested each quarter and the result logged.", "domain": "Resilience" },
+    { "key": "encryption-at-rest", "name": "Encryption at rest for customer data", "description": "All production datastores containing customer data are encrypted at rest using managed keys.", "domain": "Data protection" }
+  ],
+  "suggestedMappings": [
+    { "requirement": "A.5.1", "controlTemplate": "security-policy-annual-review", "strength": "FULL" },
+    { "requirement": "A.5.9", "controlTemplate": "asset-inventory", "strength": "FULL" },
+    { "requirement": "A.5.19", "controlTemplate": "supplier-security-reviews", "strength": "FULL" },
+    { "requirement": "A.5.23", "controlTemplate": "cloud-service-security-review", "strength": "FULL" },
+    { "requirement": "A.5.24", "controlTemplate": "incident-response-tested", "strength": "FULL" },
+    { "requirement": "A.6.3", "controlTemplate": "security-awareness-training", "strength": "FULL" },
+    { "requirement": "A.7.10", "controlTemplate": "data-retention-disposal", "strength": "PARTIAL" },
+    { "requirement": "A.8.5", "controlTemplate": "mfa-production", "strength": "FULL" },
+    { "requirement": "A.8.8", "controlTemplate": "vulnerability-management", "strength": "FULL" },
+    { "requirement": "A.8.13", "controlTemplate": "backup-restore-tested", "strength": "FULL" },
+    { "requirement": "A.8.24", "controlTemplate": "encryption-at-rest", "strength": "PARTIAL" }
+  ]
+}
