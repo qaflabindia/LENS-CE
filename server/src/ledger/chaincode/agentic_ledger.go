@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/hyperledger/fabric-contract-api-go/contractapi"
@@ -32,8 +33,11 @@ type AgentTrustReceipt struct {
 
 	DatasetHash string `json:"datasetHash"`
 
-	ModelVersion    string  `json:"modelVersion"`
-	ConfidenceScore float64 `json:"confidenceScore"`
+	// Both are left out of the receipt when nobody supplied a value.
+	// ConfidenceScore is an interface because the contract API rejects *float64;
+	// it holds a float64 or nil, so a supplied 0 is still written.
+	ModelVersion    string      `json:"modelVersion,omitempty" metadata:"modelVersion,optional"`
+	ConfidenceScore interface{} `json:"confidenceScore,omitempty" metadata:"confidenceScore,optional"`
 
 	Timestamp  time.Time `json:"timestamp"`
 	Actor      string    `json:"actor"`
@@ -52,7 +56,8 @@ type AgenticLedgerContract struct {
 
 // RecordStateTransition commits a governed state change to the ledger.
 // Args 20-22 (parentAgentDid, childAgentDid, spawnDepth) are set to
-// "", "", "0" for non-spawn events.
+// "", "", "0" for non-spawn events. modelVersion and confidenceScore are ""
+// when unknown.
 func (s *AgenticLedgerContract) RecordStateTransition(
 	ctx contractapi.TransactionContextInterface,
 	id string,
@@ -72,7 +77,7 @@ func (s *AgenticLedgerContract) RecordStateTransition(
 	policyHash string,
 	datasetHash string,
 	modelVersion string,
-	confidenceScore float64,
+	confidenceScore string,
 	actor string,
 	signatures []string,
 	parentAgentDid string,
@@ -90,6 +95,15 @@ func (s *AgenticLedgerContract) RecordStateTransition(
 	txTimestamp, err := ctx.GetStub().GetTxTimestamp()
 	if err != nil {
 		return fmt.Errorf("failed to read transaction timestamp: %v", err)
+	}
+
+	var confidence interface{}
+	if confidenceScore != "" {
+		value, err := strconv.ParseFloat(confidenceScore, 64)
+		if err != nil {
+			return fmt.Errorf("confidenceScore %q is not a number", confidenceScore)
+		}
+		confidence = value
 	}
 
 	receipt := AgentTrustReceipt{
@@ -110,7 +124,7 @@ func (s *AgenticLedgerContract) RecordStateTransition(
 		PolicyHash:      policyHash,
 		DatasetHash:     datasetHash,
 		ModelVersion:    modelVersion,
-		ConfidenceScore: confidenceScore,
+		ConfidenceScore: confidence,
 		Timestamp:       time.Unix(txTimestamp.Seconds, int64(txTimestamp.Nanos)).UTC(),
 		Actor:           actor,
 		Signatures:      signatures,

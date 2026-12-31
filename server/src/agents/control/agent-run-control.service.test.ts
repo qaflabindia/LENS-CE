@@ -159,6 +159,7 @@ describe('AgentRunControlService', () => {
                     data: expect.objectContaining({
                         status: 'RUNNING',
                         promptContextHash: expect.any(String),
+                        modelId: DEFAULT_ANTHROPIC_MODEL,
                     }),
                 }),
             );

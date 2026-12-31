@@ -85,8 +85,8 @@ export class TaskAgentReviewService {
                         policyVersion: (updatedTask.organization as any).policyVersion || 'V1.0',
                         policyHash: (session as any).promptContextHash || createHash('sha256').update(JSON.stringify((updatedTask.organization as any).settings || 'DEFAULT_POLICY')).digest('hex'),
                         datasetHash: feedbackHash,
-                        modelVersion: (session as any).modelId || 'CLAUDE_3_5_SONNET',
-                        confidenceScore: payload?.confidence || 0.98,
+                        modelVersion: (session as any).modelId || undefined,
+                        confidenceScore: payload?.confidence,
                         actor: 'AI_AGENT',
                         signatures: [makerUser?.did || '', agentUser.did].filter(Boolean)
                     });
@@ -204,8 +204,8 @@ export class TaskAgentReviewService {
                         policyVersion: (updatedTask.organization as any).policyVersion || 'V1.0',
                         policyHash: (session as any).promptContextHash || createHash('sha256').update(JSON.stringify((updatedTask.organization as any).settings || 'DEFAULT_POLICY')).digest('hex'),
                         datasetHash: feedbackHash,
-                        modelVersion: (session as any).modelId || 'CLAUDE_3_5_SONNET',
-                        confidenceScore: payload?.confidence || 0.85,
+                        modelVersion: (session as any).modelId || undefined,
+                        confidenceScore: payload?.confidence,
                         actor: 'AI_AGENT',
                         signatures: [makerUser?.did || '', agentUser.did].filter(Boolean)
                     });

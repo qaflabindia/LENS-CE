@@ -459,4 +459,115 @@ describe('TaskService agent flows', async () => {
             })
         );
     });
+
+    describe('ledger anchor audit values', () => {
+        let anchor: ReturnType<typeof vi.spyOn>;
+        const spies: Array<{ mockRestore: () => void }> = [];
+        const baseUsers = state.users.length;
+        let originalFindUnique: (args: any) => Promise<unknown>;
+
+        const anchored = (eventType: string) => {
+            const inputs = anchor.mock.calls.map((call: unknown[]) => call[0] as Record<string, unknown>);
+            const input = inputs.find((candidate: Record<string, unknown>) => candidate.eventType === eventType);
+            expect(input, `no ${eventType} anchor`).toBeDefined();
+            return input!;
+        };
+
+        const submit = async (modelId?: string) => {
+            await TaskService.agentClaim(doerAgent, 'task-1');
+            if (modelId) state.sessions.get(doerAgent.sessionKey).modelId = modelId;
+            await TaskService.agentSubmit(doerAgent, 'task-1', { actualHours: 0.5, actualQty: 1, output: 'done' });
+        };
+
+        const review = async (
+            decision: 'agentApprove' | 'agentReject',
+            payload: { feedback?: string; confidence?: number },
+            modelId?: string,
+        ) => {
+            state.task.status = 'PENDING_REVIEW';
+            state.sessions.set(reviewerAgent.sessionKey, {
+                id: 'session-review', taskId: 'task-1', status: 'RUNNING', modelId: modelId ?? null,
+            });
+            await TaskService[decision](reviewerAgent, 'task-1', payload);
+        };
+
+        beforeEach(async () => {
+            const prisma = (await import('../lib/prisma.js')).default as any;
+            const { VeramoService } = await import('./veramo.service.js');
+            const { TrustAnchorProviderRegistry } = await import('../ledger/trust-anchor-provider.js');
+            const { TaskCursorService } = await import('./tasks/task-cursor.service.js');
+
+            originalFindUnique = prisma.task.findUnique.getMockImplementation();
+            prisma.auditLog.findFirst = vi.fn(async () => null);
+            prisma.taskExecutionDelegation = { findFirst: vi.fn(async () => null) };
+            // Claim reads the task back with its organization, which the shared mock leaves out.
+            prisma.task.findUnique.mockImplementation(async () => ({ ...state.task, organization: { id: state.task.orgId } }));
+            state.users.push(
+                { id: 'agent-doer-1', orgId: 'org-1', role: 'DOER', did: 'did:test:doer' } as any,
+                { id: 'agent-reviewer-1', orgId: 'org-1', role: 'AGENT', did: 'did:test:reviewer' } as any,
+            );
+            state.taskRun.stepExecutions.push({
+                id: 'step-doer-1',
+                status: 'ACTIVE',
+                selectedUserId: 'human-doer-1',
+                selectedCandidateKind: null,
+                sequenceStep: { id: 'sequence-step-doer-1', actorRole: 'DOER', actorType: 'HUMAN', orderIndex: 0 },
+            });
+
+            anchor = vi.spyOn(TrustAnchorProviderRegistry, 'anchorStateTransition')
+                .mockResolvedValue({ provider: 'mock', transactionId: 'tx-1', anchoredAt: '' });
+            spies.push(
+                anchor,
+                vi.spyOn(VeramoService, 'issueStepReceiptVC').mockResolvedValue({} as any),
+                vi.spyOn(VeramoService, 'issueReviewerAttestationVC').mockResolvedValue({} as any),
+                vi.spyOn(TaskCursorService, 'advanceWorkflowCursor').mockResolvedValue(null as any),
+            );
+        });
+
+        afterEach(async () => {
+            const prisma = (await import('../lib/prisma.js')).default as any;
+            prisma.task.findUnique.mockImplementation(originalFindUnique);
+            delete prisma.auditLog.findFirst;
+            delete prisma.taskExecutionDelegation;
+            state.users.length = baseUsers;
+            spies.splice(0).forEach((spy) => spy.mockRestore());
+        });
+
+        it.each([
+            ['agentApprove', 'CHECKER_APPROVAL'],
+            ['agentReject', 'CHECKER_REJECTION'],
+        ] as const)('%s leaves an unsupplied confidence and model absent', async (decision, eventType) => {
+            await review(decision, { feedback: 'reviewed' });
+
+            expect(anchored(eventType).confidenceScore).toBeUndefined();
+            expect(anchored(eventType).modelVersion).toBeUndefined();
+        });
+
+        it.each([
+            ['agentApprove', 'CHECKER_APPROVAL', 0],
+            ['agentApprove', 'CHECKER_APPROVAL', 0.4],
+            ['agentReject', 'CHECKER_REJECTION', 0],
+            ['agentReject', 'CHECKER_REJECTION', 0.4],
+        ] as const)('%s keeps a supplied confidence (%s, %d) and the session model', async (decision, eventType, confidence) => {
+            await review(decision, { confidence }, 'model-under-test');
+
+            expect(anchored(eventType).confidenceScore).toBe(confidence);
+            expect(anchored(eventType).modelVersion).toBe('model-under-test');
+        });
+
+        it('claim and submit leave an unknown model and confidence absent', async () => {
+            await submit();
+
+            expect(anchored('MAKER_CLAIM').modelVersion).toBeUndefined();
+            expect(anchored('MAKER_CLAIM').confidenceScore).toBeUndefined();
+            expect(anchored('MAKER_SUBMISSION').modelVersion).toBeUndefined();
+            expect(anchored('MAKER_SUBMISSION').confidenceScore).toBeUndefined();
+        });
+
+        it('submit records the session model', async () => {
+            await submit('model-under-test');
+
+            expect(anchored('MAKER_SUBMISSION').modelVersion).toBe('model-under-test');
+        });
+    });
 });

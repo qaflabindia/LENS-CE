@@ -365,6 +365,8 @@ export class AgentRunControlService {
             data: {
                 status: 'RUNNING',
                 promptContextHash,
+                // The model policy actually resolved; ledger anchors record it.
+                modelId: credentials.providerConfig.model,
                 blockedCategory: null,
                 blockedReason: null,
                 lastHeartbeatAt: now,

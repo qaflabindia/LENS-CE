@@ -259,8 +259,7 @@ export class TaskAgentExecutionService {
                     policyVersion: (org?.settings as any)?.policyVersion || 'V1.0',
                     policyHash: (session as any).promptContextHash || createHash('sha256').update(JSON.stringify(org?.settings || 'DEFAULT_POLICY')).digest('hex'),
                     datasetHash: evidenceHash,
-                    modelVersion: (session as any).modelId || 'CLAUDE_3_5_SONNET',
-                    confidenceScore: 0.95,
+                    modelVersion: (session as any).modelId || undefined,
                     actor: 'AI_AGENT',
                     signatures: [agentUser.did]
                 });

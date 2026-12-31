@@ -49,8 +49,10 @@ export interface TrustStateTransitionInput {
 
     datasetHash: string;
 
-    modelVersion:    string;
-    confidenceScore: number;
+    // Leave unset when nobody supplied a value: a receipt must not state a model
+    // or confidence that was never reported. 0 is a real confidence.
+    modelVersion?:    string;
+    confidenceScore?: number;
 
     actor:      'AI_AGENT' | 'HUMAN_PROXY';
     signatures: string[];
@@ -100,6 +102,8 @@ export class AgenticLedgerService {
      *
      * Args 20–22 are '' / '' / '0' for non-spawn events.
      * The chaincode must be upgraded to accept these three trailing args.
+     * Args 16–17 are '' when unknown. Chaincode that still declares arg 17 as
+     * float64 stores '' as 0, so it has to be upgraded for absence to be recorded.
      */
     static async recordStateTransition(input: TrustStateTransitionInput): Promise<string | null> {
         const parentAgentDid = input.parentAgentDid ?? '';
@@ -135,8 +139,8 @@ export class AgenticLedgerService {
                     input.policyVersion,
                     input.policyHash,
                     input.datasetHash,
-                    input.modelVersion,
-                    input.confidenceScore.toString(),
+                    input.modelVersion ?? '',
+                    input.confidenceScore?.toString() ?? '',
                     input.actor,
                     JSON.stringify(input.signatures),
                     parentAgentDid,

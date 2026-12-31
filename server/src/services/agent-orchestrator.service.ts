@@ -350,7 +350,6 @@ export class AgentOrchestratorService extends EventEmitter {
                 sessionKey,
                 agentRole,
                 status: 'QUEUED',
-                modelId: runtimeSessionId,
                 agentUserId,
                 personaId: delegationContext?.personaId || null,
                 runtimeConfigSnapshot,
